@@ -168,7 +168,7 @@ export function crewMessage(
         d.areaUrl,
       ]);
     case "REMINDER_DAY":
-      return make(`Amanhã: ${project}`, [
+      return make(`Lembrete do turno: ${project}`, [
         hi,
         "",
         `Lembrete do seu turno em **${project}** (${role}):`,

@@ -2,6 +2,7 @@ import type { PrismaClient } from "@mais/db";
 import { recoverStaleDeliveries, sweepAutomations } from "@mais/messaging";
 import type { CleanupConfig } from "@mais/core/ops";
 import { runCleanup } from "./cleanup";
+import { sweepCrewReminders } from "./crew";
 import { sweepDomains } from "./domains";
 import { sweepLiveFlights } from "./flights";
 import type { JobRunner, Logger } from "./runner";
@@ -57,6 +58,16 @@ export function defaultScheduledTasks(o: {
         if (enqueued)
           log.info(`[worker] ${enqueued} domínio(s) enviado(s) para verificação de DNS`);
         return { enqueued };
+      },
+    },
+    {
+      // Equipes de eventos: lembretes D-1 e H-x dos turnos (só com Comunicação ativa)
+      name: "crew.reminders",
+      everyMs: 5 * MIN,
+      run: async () => {
+        const queued = await sweepCrewReminders(db);
+        if (queued) log.info(`[worker] ${queued} lembrete(s) de turno enfileirado(s)`);
+        return { queued };
       },
     },
     {

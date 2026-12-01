@@ -1,6 +1,7 @@
 import {
   BadgeCheck,
   BedDouble,
+  CalendarClock,
   CalendarRange,
   ClipboardCheck,
   DoorOpen,
@@ -162,6 +163,15 @@ export const PROJECT_NAV: ProjectNavEntry[] = [
     ready: false,
   },
   { key: "stands", label: "Stands", href: "/stands", icon: Store, feature: "STANDS", ready: false },
+  // ── Equipes de eventos ──
+  {
+    key: "staffing",
+    label: "Escala",
+    href: "/escala",
+    icon: CalendarClock,
+    feature: "STAFFING",
+    ready: true,
+  },
   {
     key: "form",
     label: "Formulário",

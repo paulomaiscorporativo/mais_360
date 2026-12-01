@@ -30,6 +30,7 @@ export const TASK_LABELS: Record<string, string> = {
   "jobs.recover": "Recuperar jobs e entregas interrompidos",
   "flights.sweep": "Varredura de voos ao vivo",
   "domains.sweep": "Varredura de domínios",
+  "crew.reminders": "Lembretes de turno da equipe",
   "ops.cleanup": "Limpeza diária",
 };
 

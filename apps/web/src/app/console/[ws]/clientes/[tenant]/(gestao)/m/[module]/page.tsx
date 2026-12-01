@@ -26,6 +26,7 @@ const FEATURE_LABEL: Record<string, string> = {
   DOCUMENTS: "Documentos",
   VOUCHERS: "Vouchers personalizados",
   STANDS: "Mapa de stands e cotas",
+  STAFFING: "Escala da equipe com turnos, confirmação e check-in",
 };
 
 export async function generateMetadata({
