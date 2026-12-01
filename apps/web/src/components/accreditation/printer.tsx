@@ -96,6 +96,12 @@ export function usePrinter(
 
 export type PrinterState = ReturnType<typeof usePrinter>;
 
+const SHORT: Record<PrintDriver, string> = {
+  WEBUSB_ZPL: "Zebra pela USB",
+  BROWSER: "Impressora do sistema",
+  PDF: "PDF",
+};
+
 const ICON: Record<PrintDriver, React.ReactNode> = {
   WEBUSB_ZPL: <Usb />,
   BROWSER: <Monitor />,
@@ -120,7 +126,7 @@ export function PrinterControl({
         ? usb.name || "Zebra conectada"
         : "Zebra desconectada"
       : driver
-        ? PRINT_DRIVER_LABEL[driver]
+        ? SHORT[driver]
         : "Verificando…";
   const warn = driver === "WEBUSB_ZPL" && !usb.connected;
 

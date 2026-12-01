@@ -235,13 +235,17 @@ export function Desk({
             autoFocus
             value={q}
             onChange={(e) => setQ(e.target.value)}
-            placeholder="Nome, e-mail, telefone, empresa, cargo ou código — ou leia o QR"
+            placeholder="Buscar pessoa ou ler o QR"
             className="h-14 text-lg"
             leading={looksLikeScan(q) ? <ScanLine /> : <Search />}
             aria-label="Buscar participante ou ler o QR do crachá"
             autoComplete="off"
             enterKeyHint="search"
           />
+          <p className="text-fg-subtle mt-1.5 text-xs">
+            Nome, e-mail, telefone, empresa, cargo ou código de 6 dígitos. O leitor USB credencia
+            direto.
+          </p>
         </form>
 
         {camera && (

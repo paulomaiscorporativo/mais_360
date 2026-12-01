@@ -17,7 +17,8 @@
     "validate": "prisma validate",
     "typecheck": "tsc --noEmit",
     "postinstall": "prisma generate",
-    "seed:demo": "tsx prisma/seed-demo.ts"
+    "seed:demo": "tsx prisma/seed-demo.ts",
+    "seed:credenciamento": "tsx prisma/seed-credenciamento.ts"
   },
   "dependencies": {
     "@prisma/client": "6.19.3"
