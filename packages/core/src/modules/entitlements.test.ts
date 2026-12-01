@@ -26,7 +26,10 @@ const grant = (module: ModuleKey, extra: Partial<{ enabled: boolean; validUntil:
 describe("withDependencies", () => {
   it("traz as dependências transitivas", () => {
     expect(withDependencies(["SELF_SERVICE_KIOSK"])).toEqual(
-      new Set(["SELF_SERVICE_KIOSK", "ACCREDITATION", "COMMUNICATION", "DOCUMENTS"]),
+      new Set(["SELF_SERVICE_KIOSK", "ACCREDITATION"]),
+    );
+    expect(withDependencies(["GROUP_TRAVEL"])).toEqual(
+      new Set(["GROUP_TRAVEL", "COMMUNICATION", "DOCUMENTS"]),
     );
   });
 });
@@ -54,15 +57,15 @@ describe("activeTenantModules", () => {
     const now = new Date("2026-11-18T12:00:00Z");
     const active = activeTenantModules(
       [
-        grant("COMMUNICATION", { validUntil: new Date("2026-11-01T00:00:00Z") }),
+        grant("COMMUNICATION"),
         grant("DOCUMENTS"),
-        grant("ACCREDITATION"),
+        grant("ACCREDITATION", { validUntil: new Date("2026-11-01T00:00:00Z") }),
         grant("SELF_SERVICE_KIOSK"),
       ],
       plan,
       now,
     );
-    expect(active).toEqual(new Set(["DOCUMENTS"]));
+    expect(active).toEqual(new Set(["COMMUNICATION", "DOCUMENTS"]));
   });
 
   it("concessão desligada não conta", () => {

@@ -36,8 +36,8 @@ const EMPTY = {
 };
 
 type Done =
-  | { already: true; firstName: string }
-  | { already: false; firstName: string; delivered: true }
+  | { already: true; firstName: string; atDesk?: boolean }
+  | { already: false; firstName: string; delivered: true; atDesk?: boolean }
   | { already: false; firstName: string; delivered: false; token: string; shortCode: string };
 
 const big = "h-12 text-md px-4";
@@ -113,8 +113,9 @@ export function PublicRegistrationForm(props: {
         <CheckCircle2 className="text-success size-10" />
         <p className="text-lg font-semibold">Inscrição confirmada, {done.firstName}!</p>
         <p className="text-fg-muted max-w-sm text-base">
-          Encontramos seu cadastro. Por segurança, a credencial vai para o e-mail e o WhatsApp já
-          registrados.
+          {done.atDesk
+            ? "Encontramos seu cadastro. Por segurança, retire sua credencial na recepção do evento, com um documento."
+            : "Encontramos seu cadastro. Por segurança, a credencial vai para o e-mail e o WhatsApp já registrados."}
         </p>
       </div>
     );
@@ -126,8 +127,9 @@ export function PublicRegistrationForm(props: {
         <Info className="text-info size-10" />
         <p className="text-lg font-semibold">{done.firstName}, você já está inscrito</p>
         <p className="text-fg-muted max-w-sm text-base">
-          Sua credencial foi enviada para o e-mail e o WhatsApp cadastrados. Não encontrou? Fale com
-          a organização.
+          {done.atDesk
+            ? "Retire sua credencial na recepção do evento, com um documento."
+            : "Sua credencial foi enviada para o e-mail e o WhatsApp cadastrados. Não encontrou? Fale com a organização."}
         </p>
       </div>
     ) : (
