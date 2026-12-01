@@ -9,7 +9,8 @@ export const metadata: Metadata = { title: "Empréstimos de equipe" };
 export default async function LoansPage({ params }: { params: Promise<{ ws: string }> }) {
   const { ws } = await params;
   const c = await guard(requireCrew(ws));
-  const since = new Date(Date.now() - 120 * 86_400_000);
+  const now = new Date();
+  const since = new Date(now.getTime() - 120 * 86_400_000);
   const [loans, borrowable] = await Promise.all([
     c.db.crewLoan.findMany({
       where: {
