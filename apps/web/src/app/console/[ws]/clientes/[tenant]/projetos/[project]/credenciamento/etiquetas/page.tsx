@@ -71,7 +71,9 @@ export default async function LabelsPage({
         .map((t) => ({ value: t.id, label: `${t.name}${t.projectId ? "" : " (do cliente)"}` }))}
       editorBase={`/console/${ws}/clientes/${tenant}/documentos`}
       batchHref={
-        label.id ? `${base}/inscricoes/documentos/gerar?modelo=${label.id}&ordem=${order}` : null
+        label.id && p.modules.has("DOCUMENTS")
+          ? `${base}/inscricoes/documentos/gerar?modelo=${label.id}&ordem=${order}`
+          : null
       }
     />
   );
