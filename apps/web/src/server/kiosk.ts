@@ -193,6 +193,32 @@ export type KioskContext = {
   faceOn: boolean;
 };
 
+/**
+ * Versão da configuração do totem (sem telemetria): muda quando a
+ * organização altera algo no console — o aparelho recarrega sozinho.
+ */
+export function kioskConfigVersion(k: KioskRow): string {
+  const relevant = {
+    status: k.status,
+    name: k.name,
+    welcomeTitle: k.welcomeTitle,
+    methods: k.methods,
+    printEnabled: k.printEnabled,
+    printMode: k.printMode,
+    printerDriver: k.printerDriver,
+    labelTemplateId: k.labelTemplateId,
+    badgeTemplateId: k.badgeTemplateId,
+    faceThreshold: k.faceThreshold,
+    faceMargin: k.faceMargin,
+    livenessRequired: k.livenessRequired,
+    confirmBeforePrint: k.confirmBeforePrint,
+    allowReprint: k.allowReprint,
+    idleSeconds: k.idleSeconds,
+    maxCodeFailures: k.maxCodeFailures,
+  };
+  return createHash("sha256").update(JSON.stringify(relevant)).digest("hex").slice(0, 16);
+}
+
 /** Para as actions do totem: exige o totem pronto (senão, erro claro). */
 export async function requireKiosk(tenantSlug: string): Promise<KioskContext> {
   const s = await currentKiosk(tenantSlug);

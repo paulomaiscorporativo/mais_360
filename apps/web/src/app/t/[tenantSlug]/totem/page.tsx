@@ -1,6 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { MonitorOff } from "lucide-react";
-import { currentKiosk } from "@/server/kiosk";
+import { currentKiosk, kioskConfigVersion } from "@/server/kiosk";
 import { KioskApp } from "./kiosk-app";
 import { Pairing } from "./pairing";
 
@@ -57,7 +57,7 @@ export default async function KioskPage({ params }: Params) {
       printMode={kiosk.printMode}
       driver={kiosk.printerDriver}
       idleSeconds={Math.max(10, kiosk.idleSeconds)}
-      version={kiosk.updatedAt.toISOString()}
+      version={kioskConfigVersion(kiosk)}
     />
   );
 }

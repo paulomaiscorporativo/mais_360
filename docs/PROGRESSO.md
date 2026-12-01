@@ -214,6 +214,54 @@ existem.
 
 Após cada par: integrar, gerar migração se houver mudança de schema, `npm run check` + build.
 
+## Fase 3 — Credenciamento, totem, biometria e etiquetas (`f5-credenciamento`, 01/12/2026)
+
+Trouxe para a plataforma o que já foi testado no sistema de convites (totem, facial, etiqueta
+térmica), agora multiprojeto, por módulos e com auditoria. Guia do operador e configuração dos
+aparelhos em `docs/CREDENCIAMENTO.md`.
+
+- **Regras puras** em `@mais/core/accreditation` (com testes): comparação facial 1:N por
+  distância com limiar (0,50 normal / 0,42 rigoroso) e folga (0,06), média de até 5 leituras,
+  coerência das leituras do cadastro, prazo de exclusão; pareamento por código, bilhete assinado
+  do totem, limite de tentativas, antifraude de reimpressão; bitmap → ZPL `^GFA` com compressão
+  ACS, rotação; escolha do caminho de impressão; busca sem acento; modelos de etiqueta por
+  tamanho; estado do link da recepção.
+- **Motor de documentos:** `renderSvgPages` (SVG autossuficiente, fontes embutidas, rotação e
+  ajuste fino) — o navegador desenha a 8 pontos/mm e envia ZPL pela USB.
+- **Balcão** (`/credenciamento`): busca, check-in (o mesmo núcleo de convites — agora também por
+  inscrição), "Credenciar e imprimir", segunda via com motivo, `BadgePrint` + `AuditLog`,
+  devolução da via quando a impressora falha, crachá digital pela Comunicação (só com o módulo),
+  rosto no balcão. Leitor USB: QR/código + Enter credencia direto.
+- **Lista da recepção** por link sem login (hash do segredo, prazo, revogação, check-in e Excel
+  opcionais) e exportação Excel agrupada por empresa.
+- **Etiquetas:** modelo em uso, nova etiqueta por tamanho (100×50, 90×50, 80×40, 70×40, 60×40,
+  60×30, 50×30), prévia fiel em 203 dpi, teste na impressora do aparelho, lote por empresa.
+- **Impressão por aparelho:** WebUSB/ZPL (Android + Zebra no OTG), navegador no tamanho exato
+  (Windows + driver, Chrome `--kiosk-printing`) e PDF; automático com troca manual.
+- **Totens** (`/totens`): cadastro, pareamento por código de 8 caracteres (só hash), sessão
+  própria do aparelho (`Session KIOSK`, cookie `mais_kiosk`), configuração completa e
+  indicadores de 24 h. Tela pública `/t/<cliente>/totem`: rosto / QR / código no teclado →
+  "É você?" (só nome e empresa) → check-in → etiqueta automática; volta sozinho ao início.
+- **Biometria:** selfie com consentimento destacado na credencial digital (e convite a partir
+  da inscrição), também no balcão; assinatura de 128 números calculada no navegador com
+  face-api servido em `/vendor/face-api`, guardada cifrada (`ENCRYPTION_KEY`), nenhuma foto;
+  `Consent BIOMETRIC` a cada cadastro/retirada; exclusão automática pelo worker (`face.sweep`
+  → job `face.purge` com `uniqueKey`), apagar tudo pelo gestor.
+- **Módulos sem dependência obrigatória:** `ACCREDITATION` deixou de exigir Comunicação e
+  Documentos. Totem e facial só com `SELF_SERVICE_KIOSK` + recurso no projeto (checado no
+  servidor); selfie só com `FACE_RECOGNITION`; mensagens só com Comunicação.
+- Migrações `credenciamento_drivers_de_impressao` e `credenciamento_totem_facial`.
+- Integração: `kiosk.itest.ts` (toques simultâneos, antifraude, via devolvida, biometria
+  cifrada e isolada) e `face-purge.itest.ts` (worker).
+- Dados de demonstração: `npm run seed:credenciamento -w @mais/db`.
+
+**Pendências do credenciamento:** teste com hardware real (Galaxy Tab A7 Lite + Zebra ZD220 por
+WebUSB; notebook Windows + driver + `--kiosk-printing`) e medição da velocidade do facial no
+tablet; prova de vida é por piscada no navegador (dificulta foto impressa, não substitui prova
+de vida passiva certificada); agente local de impressão (`LOCAL_AGENT`) não implementado; busca do
+balcão filtra em memória (rever com `unaccent`/índice acima de ~30 mil inscritos); totem offline
+não suportado; o leitor de acesso por área (`/acesso`) e networking seguem para outra frente.
+
 ## Como retomar
 
 Ler este arquivo e `docs/BLUEPRINT.md` (seção 11, roteiro). Trabalho em frentes paralelas:

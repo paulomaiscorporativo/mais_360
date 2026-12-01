@@ -21,6 +21,7 @@ import { AppError } from "@/server/errors";
 import { faceKey, identifyFace } from "@/server/face";
 import {
   issueTicket,
+  kioskConfigVersion,
   logAttempt,
   pairKiosk,
   readTicket,
@@ -376,6 +377,6 @@ export const kioskHeartbeat = defineAction(
       where: { id: ctx.kiosk.id },
       data: { lastSeenAt: new Date(), appVersion: i.appVersion },
     });
-    return { status: ctx.kiosk.status, updatedAt: ctx.kiosk.updatedAt.toISOString() };
+    return { status: ctx.kiosk.status, version: kioskConfigVersion(ctx.kiosk) };
   },
 );

@@ -113,11 +113,17 @@ export function KioskApp({
     };
   }, [screen, poke]);
 
-  // Sinal de vida; configuração mudou no console → recarrega
+  // Sinal de vida; configuração mudou no console (ou o totem foi desligado)
+  // → recarrega, mas só na tela inicial, sem interromper ninguém
+  const screenRef = useRef(screen);
+  useEffect(() => {
+    screenRef.current = screen;
+  });
   useEffect(() => {
     const beat = async () => {
       const r = await kioskHeartbeat({ tenantSlug, appVersion: "web-1" });
-      if (!r.ok || r.data.updatedAt !== version) window.location.reload();
+      const changed = !r.ok || r.data.version !== version;
+      if (changed && screenRef.current.s === "welcome") window.location.reload();
     };
     const t = setInterval(() => void beat(), 60_000);
     return () => clearInterval(t);
