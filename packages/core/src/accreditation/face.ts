@@ -186,6 +186,20 @@ export function faceRetentionUntil(input: {
   return until > floor ? until : floor;
 }
 
+/**
+ * Prazo do PROJETO (sem o piso por cadastro): fim (ou início) + N dias. É o
+ * que a exclusão automática usa — evento encurtado também apaga antes. Sem
+ * datas no projeto, null (vale o prazo gravado em cada cadastro).
+ */
+export function projectFaceDeadline(input: {
+  startsAt: Date | null;
+  endsAt: Date | null;
+  retentionDays: number;
+}): Date | null {
+  const base = input.endsAt ?? input.startsAt;
+  return base ? new Date(base.getTime() + clampRetentionDays(input.retentionDays) * DAY_MS) : null;
+}
+
 /** Já passou do prazo de guarda? */
 export function faceRetentionExpired(until: Date, now: Date): boolean {
   return until.getTime() <= now.getTime();

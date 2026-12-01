@@ -93,3 +93,34 @@ export async function kioskConfirm(
     return { checkin, decision: { print: false, reason: "ALREADY_PRINTED" }, print: null };
   return { checkin, decision, print };
 }
+
+/** O aparelho avisou que não imprimiu: a via não conta (só uma vez por impressão). */
+export async function markPrintFailed(
+  db: PrismaClient,
+  scope: { tenantId: string; projectId: string },
+  printId: string,
+  kioskId?: string,
+): Promise<boolean> {
+  return db.$transaction(async (tx) => {
+    const r = await tx.badgePrint.updateMany({
+      where: {
+        id: printId,
+        tenantId: scope.tenantId,
+        projectId: scope.projectId,
+        failedAt: null,
+        ...(kioskId ? { kioskId } : {}),
+      },
+      data: { failedAt: new Date() },
+    });
+    if (r.count === 0) return false;
+    const p = await tx.badgePrint.findFirstOrThrow({
+      where: { id: printId, tenantId: scope.tenantId },
+      select: { registrationId: true },
+    });
+    await tx.registration.updateMany({
+      where: { id: p.registrationId, tenantId: scope.tenantId, printCount: { gt: 0 } },
+      data: { printCount: { decrement: 1 } },
+    });
+    return true;
+  });
+}

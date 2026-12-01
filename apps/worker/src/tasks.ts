@@ -3,6 +3,7 @@ import { recoverStaleDeliveries, sweepAutomations } from "@mais/messaging";
 import type { CleanupConfig } from "@mais/core/ops";
 import { runCleanup } from "./cleanup";
 import { sweepDomains } from "./domains";
+import { sweepFaceEnrollments } from "./face-purge";
 import { sweepLiveFlights } from "./flights";
 import type { JobRunner, Logger } from "./runner";
 import type { ScheduledTaskDef } from "./schedule";
@@ -56,6 +57,16 @@ export function defaultScheduledTasks(o: {
         const enqueued = await sweepDomains(db);
         if (enqueued)
           log.info(`[worker] ${enqueued} domínio(s) enviado(s) para verificação de DNS`);
+        return { enqueued };
+      },
+    },
+    {
+      // Biometria vencida (N dias após o fim do projeto): um job por projeto
+      name: "face.sweep",
+      everyMs: 60 * MIN,
+      run: async () => {
+        const enqueued = await sweepFaceEnrollments(db);
+        if (enqueued) log.info(`[worker] biometria: ${enqueued} projeto(s) para exclusão`);
         return { enqueued };
       },
     },

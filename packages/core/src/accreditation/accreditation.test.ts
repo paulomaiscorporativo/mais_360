@@ -32,6 +32,7 @@ import {
   monoToZpl,
   normalizePairingCode,
   parseDescriptor,
+  projectFaceDeadline,
   rgbaToMono,
   rotateMono,
   searchDesk,
@@ -180,6 +181,17 @@ describe("reconhecimento facial", () => {
     expect(until.toISOString()).toBe("2026-12-17T22:00:00.000Z");
     expect(faceRetentionExpired(until, new Date("2026-12-17T21:59:00Z"))).toBe(false);
     expect(faceRetentionExpired(until, new Date("2026-12-17T22:00:00Z"))).toBe(true);
+  });
+
+  it("prazo do projeto para a exclusão automática", () => {
+    expect(
+      projectFaceDeadline({
+        startsAt: null,
+        endsAt: new Date("2026-12-10T00:00:00Z"),
+        retentionDays: 3,
+      })?.toISOString(),
+    ).toBe("2026-12-13T00:00:00.000Z");
+    expect(projectFaceDeadline({ startsAt: null, endsAt: null, retentionDays: 3 })).toBeNull();
   });
 
   it("sem datas no projeto, conta do cadastro; prazo nunca passa de 90 dias", () => {
