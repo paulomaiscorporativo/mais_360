@@ -1,0 +1,285 @@
+// ============================================================================
+// EQUIPES DE EVENTOS — banco de pessoas da equipe do ASSINANTE, escala por
+// projeto com turnos, afastamentos, empréstimo entre gestores e recursos
+// (veículos, tablets, rádios, totens…). Guia: docs/EQUIPES.md.
+//
+// Escopo:
+//   • a equipe, os recursos, os afastamentos e os empréstimos pertencem ao
+//     ASSINANTE (`workspaceId`): a mesma equipe trabalha em eventos de vários
+//     clientes. Um assinante nunca vê a equipe de outro (server/teams.ts injeta
+//     o filtro por `workspaceId`);
+//   • tudo que é ligado a um projeto (escala, turnos, reservas, avisos) carrega
+//     também `tenantId` e passa por `tenantDb(ctx)`;
+//   • regras puras (sobreposição, conflitos, transições) em @mais/core/teams.
+// ============================================================================
+
+enum CrewKind {
+  EMPLOYEE // colaborador fixo
+  FREELANCER
+}
+
+// Gestores de equipe: membros do assinante designados para montar escalas.
+// Donos e administradores do assinante já gerenciam tudo (regra em @mais/core/access).
+model CrewManager {
+  workspaceId String
+  userId      String
+  createdAt   DateTime @default(now())
+
+  member WorkspaceMember @relation(fields: [workspaceId, userId], references: [workspaceId, userId], onDelete: Cascade)
+
+  @@id([workspaceId, userId])
+}
+
+model CrewMember {
+  id             String    @id @default(cuid())
+  workspaceId    String
+  name           String
+  email          String    @default("")
+  emailNorm      String    @default("")
+  phone          String    @default("") // E.164 sem "+": 5511999998888
+  kind           CrewKind  @default(FREELANCER)
+  // Funções e habilidades: "Recepção", "Credenciamento", "Motorista", "Coordenação"…
+  skills         String[]
+  city           String    @default("")
+  notes          String    @default("")
+  active         Boolean   @default(true)
+  // Gestor responsável ("dono"): outro gestor precisa de empréstimo aprovado para escalar
+  ownerUserId    String?
+  // Diária de referência (opcional; sem financeiro)
+  dailyRateCents Int?
+  currency       String    @default("BRL")
+  searchText     String    @default("") // nome/e-mail/funções sem acento, para busca
+  lastLoginAt    DateTime?
+  archivedAt     DateTime?
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+
+  workspace   Workspace         @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  absences    CrewAbsence[]
+  assignments StaffAssignment[]
+  shifts      StaffShift[]
+  loans       CrewLoan[]
+  accessCodes CrewAccessCode[]
+
+  @@index([workspaceId, active])
+  @@index([workspaceId, emailNorm])
+  @@index([workspaceId, phone])
+}
+
+// Código de acesso à área do colaborador: 6 dígitos + link mágico, por e-mail
+// ou WhatsApp. Guarda só os hashes; uso único; expira em 15 minutos.
+model CrewAccessCode {
+  id           String    @id @default(cuid())
+  workspaceId  String
+  crewMemberId String
+  codeHash     String
+  linkHash     String    @unique
+  channel      String    @default("EMAIL") // EMAIL | WHATSAPP
+  expiresAt    DateTime
+  attempts     Int       @default(0)
+  usedAt       DateTime?
+  createdAt    DateTime  @default(now())
+
+  crewMember CrewMember @relation(fields: [crewMemberId], references: [id], onDelete: Cascade)
+
+  @@index([crewMemberId, createdAt])
+  @@index([expiresAt])
+}
+
+enum CrewAbsenceKind {
+  VACATION // férias
+  MEDICAL_LEAVE // atestado
+  DAY_OFF // folga
+  OTHER
+}
+
+// Afastamento por dias inteiros (datas de calendário, inclusivas)
+model CrewAbsence {
+  id           String          @id @default(cuid())
+  workspaceId  String
+  crewMemberId String
+  kind         CrewAbsenceKind
+  startDate    DateTime        @db.Date
+  endDate      DateTime        @db.Date
+  notes        String          @default("")
+  createdById  String?
+  createdAt    DateTime        @default(now())
+
+  crewMember CrewMember @relation(fields: [crewMemberId], references: [id], onDelete: Cascade)
+
+  @@index([workspaceId, startDate])
+  @@index([crewMemberId, startDate])
+}
+
+enum CrewLoanStatus {
+  PENDING
+  APPROVED
+  REJECTED
+  CANCELED
+}
+
+// Empréstimo de colaborador entre gestores: pedido → aprovação/recusa (auditado)
+model CrewLoan {
+  id              String         @id @default(cuid())
+  workspaceId     String
+  crewMemberId    String
+  requesterUserId String
+  ownerUserId     String
+  // Projeto de referência (opcional): o empréstimo vale para o período inteiro
+  projectId       String?
+  projectLabel    String         @default("")
+  startDate       DateTime       @db.Date
+  endDate         DateTime       @db.Date
+  status          CrewLoanStatus @default(PENDING)
+  message         String         @default("")
+  responseNote    String         @default("")
+  decidedById     String?
+  decidedAt       DateTime?
+  createdAt       DateTime       @default(now())
+  updatedAt       DateTime       @updatedAt
+
+  crewMember CrewMember @relation(fields: [crewMemberId], references: [id], onDelete: Cascade)
+
+  @@index([workspaceId, status])
+  @@index([crewMemberId, startDate])
+}
+
+enum StaffAssignmentStatus {
+  PENDING // convite enviado, aguardando o colaborador
+  ACCEPTED
+  DECLINED
+  CANCELED // retirado da escala pelo gestor
+}
+
+// Escala: o colaborador no projeto, com função e turnos
+model StaffAssignment {
+  id            String                @id @default(cuid())
+  tenantId      String
+  workspaceId   String
+  projectId     String
+  crewMemberId  String
+  role          String // função neste projeto
+  status        StaffAssignmentStatus @default(PENDING)
+  respondedAt   DateTime?
+  declineReason String                @default("")
+  notes         String                @default("")
+  // Código do QR da equipe (check-in): "EQ-" + 8 caracteres
+  checkinCode   String                @unique
+  createdById   String?
+  createdAt     DateTime              @default(now())
+  updatedAt     DateTime              @updatedAt
+
+  project    Project      @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  crewMember CrewMember   @relation(fields: [crewMemberId], references: [id], onDelete: Cascade)
+  shifts     StaffShift[]
+
+  @@unique([projectId, crewMemberId])
+  @@index([tenantId, projectId])
+  @@index([workspaceId, crewMemberId])
+}
+
+model StaffShift {
+  id             String    @id @default(cuid())
+  tenantId       String
+  workspaceId    String
+  projectId      String
+  assignmentId   String
+  crewMemberId   String
+  startsAt       DateTime
+  endsAt         DateTime
+  location       String    @default("")
+  meetingPoint   String    @default("")
+  notes          String    @default("")
+  canceledAt     DateTime?
+  // Check-in da equipe (opcional)
+  checkInAt      DateTime?
+  checkOutAt     DateTime?
+  checkInBy      String    @default("")
+  // Lembretes enviados (D-1 e H-x)
+  remindedDayAt  DateTime?
+  remindedHourAt DateTime?
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+
+  assignment StaffAssignment @relation(fields: [assignmentId], references: [id], onDelete: Cascade)
+  crewMember CrewMember      @relation(fields: [crewMemberId], references: [id], onDelete: Cascade)
+
+  @@index([workspaceId, crewMemberId, startsAt])
+  @@index([tenantId, projectId, startsAt])
+  @@index([startsAt])
+}
+
+// Avisos da escala: para toda a equipe do projeto ou para uma pessoa
+model StaffNotice {
+  id           String   @id @default(cuid())
+  tenantId     String
+  workspaceId  String
+  projectId    String
+  assignmentId String? // null = toda a equipe do projeto
+  title        String
+  body         String
+  authorName   String   @default("")
+  createdById  String?
+  createdAt    DateTime @default(now())
+
+  project Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId, projectId, createdAt])
+}
+
+enum CrewResourceKind {
+  VEHICLE
+  TABLET
+  PRINTER
+  RADIO
+  KIOSK
+  NOTEBOOK
+  OTHER
+}
+
+enum CrewResourceStatus {
+  AVAILABLE
+  MAINTENANCE
+  RETIRED
+}
+
+model CrewResource {
+  id            String             @id @default(cuid())
+  workspaceId   String
+  name          String
+  kind          CrewResourceKind   @default(OTHER)
+  identifier    String             @default("") // placa, patrimônio, número de série
+  notes         String             @default("")
+  status        CrewResourceStatus @default(AVAILABLE)
+  // Vínculo OPCIONAL com um totem do módulo de autoatendimento (KioskDevice.id).
+  // Sem chave estrangeira de propósito: os módulos não dependem um do outro.
+  kioskDeviceId String?
+  createdAt     DateTime           @default(now())
+  updatedAt     DateTime           @updatedAt
+
+  workspace Workspace         @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  bookings  ResourceBooking[]
+
+  @@index([workspaceId, kind])
+}
+
+// Reserva de recurso para um projeto num período
+model ResourceBooking {
+  id          String    @id @default(cuid())
+  tenantId    String
+  workspaceId String
+  projectId   String
+  resourceId  String
+  startsAt    DateTime
+  endsAt      DateTime
+  notes       String    @default("")
+  createdById String?
+  canceledAt  DateTime?
+  createdAt   DateTime  @default(now())
+
+  project  Project      @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  resource CrewResource @relation(fields: [resourceId], references: [id], onDelete: Cascade)
+
+  @@index([workspaceId, resourceId, startsAt])
+  @@index([tenantId, projectId])
+}

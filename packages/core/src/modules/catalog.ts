@@ -17,6 +17,7 @@ export const MODULE_KEYS = [
   "EXHIBITIONS",
   "INCENTIVE_GAMIFICATION",
   "FINANCE",
+  "EVENT_TEAMS",
 ] as const;
 
 export type ModuleKey = (typeof MODULE_KEYS)[number];
@@ -39,6 +40,7 @@ export const PROJECT_FEATURES = [
   "DOCUMENTS",
   "VOUCHERS",
   "STANDS",
+  "STAFFING",
 ] as const;
 
 export type ProjectFeature = (typeof PROJECT_FEATURES)[number];
@@ -132,5 +134,15 @@ export const MODULES: Readonly<Record<ModuleKey, ModuleDefinition>> = {
     summary: "Custo, venda e fee por serviço, faturamento e contas a pagar.",
     requires: [],
     features: [],
+  },
+  // Funciona sozinho: Comunicação, Documentos e Credenciamento só acrescentam
+  // integrações quando estão ativos (checado no servidor). Ver docs/EQUIPES.md.
+  EVENT_TEAMS: {
+    key: "EVENT_TEAMS",
+    name: "Equipes de eventos",
+    summary:
+      "Banco de equipe do assinante, escala por projeto com turnos e confirmação, afastamentos e recursos.",
+    requires: [],
+    features: ["STAFFING"],
   },
 };
