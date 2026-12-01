@@ -4,7 +4,9 @@ import { crewAuthority, type CrewAuthority } from "@mais/core";
 import { requireWorkspace } from "./auth";
 import { prisma } from "./db";
 import { forbidden, notFound } from "./errors";
+import { env } from "./env";
 import { modulesForWorkspace } from "./modules";
+import { requireProjectWriter } from "./projects";
 
 /**
  * EQUIPES DE EVENTOS — acesso no nível do ASSINANTE (docs/EQUIPES.md).
@@ -167,3 +169,41 @@ export async function crewManagers(workspaceId: string) {
     manages: m.role === "OWNER" || m.role === "ADMIN" || !!m.crewManager,
   }));
 }
+
+// ---------------------------------------------------------------------------
+// Escala dentro do projeto
+// ---------------------------------------------------------------------------
+
+/**
+ * Para Server Actions da aba "Escala": exige o recurso STAFFING ligado no
+ * projeto (módulo Equipes de eventos ativo no cliente), papel de edição no
+ * projeto E autoridade sobre a equipe do assinante.
+ */
+export async function requireStaffingWriter(tenantSlug: string, projectId: string) {
+  const p = await requireProjectWriter(tenantSlug, projectId);
+  if (!p.features.has("STAFFING")) throw notFound("A escala não está ligada neste projeto.");
+  const authority = await crewAuthorityFor(p.workspace, p.viewer);
+  if (!authority) throw forbidden("Só gestores de equipe montam a escala.");
+  const tz = p.project.timezone ?? p.tenant.timezone;
+  return {
+    ...p,
+    tz,
+    authority,
+    actor: { userId: p.viewer.user.id, authority, name: p.viewer.user.name },
+    scope: {
+      workspaceId: p.workspace.id,
+      tenantId: p.tenantId,
+      projectId: p.projectId,
+      timeZone: tz,
+      startsAt: p.project.startsAt,
+      endsAt: p.project.endsAt,
+    },
+  };
+}
+
+/**
+ * Fuso das telas do assinante (calendário geral, "afastado hoje"): o
+ * assinante não tem fuso próprio, vale o padrão da plataforma. Turnos são
+ * sempre exibidos no fuso do PROJETO.
+ */
+export const crewTimeZone = () => env.DEFAULT_TIMEZONE;
