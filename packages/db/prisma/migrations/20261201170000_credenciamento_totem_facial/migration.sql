@@ -1,18 +1,6 @@
 -- CreateEnum
 CREATE TYPE "BadgePrintChannel" AS ENUM ('DESK', 'KIOSK', 'STAFF_LINK', 'BATCH');
 
--- AlterEnum
--- This migration adds more than one value to an enum.
--- With PostgreSQL versions 11 and earlier, this is not possible
--- in a single migration. This can be worked around by creating
--- multiple migrations, each migration adding only one value to
--- the enum.
-
-
-ALTER TYPE "KioskPrinterDriver" ADD VALUE 'AUTO';
-ALTER TYPE "KioskPrinterDriver" ADD VALUE 'WEBUSB_ZPL';
-ALTER TYPE "KioskPrinterDriver" ADD VALUE 'PDF';
-
 -- AlterTable
 ALTER TABLE "BadgePrint" ADD COLUMN     "channel" "BadgePrintChannel" NOT NULL DEFAULT 'DESK',
 ADD COLUMN     "driver" TEXT NOT NULL DEFAULT '',
