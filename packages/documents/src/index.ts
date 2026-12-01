@@ -15,3 +15,4 @@ export {
 } from "./prepare";
 export { layoutSections } from "./sections";
 export { fontMeasurer, fontsDir, fontBytes, CSS_FAMILIES } from "./fonts";
+export { renderSvgPages, type RenderSvgOptions, type SvgPage } from "./svg";

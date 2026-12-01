@@ -13,7 +13,7 @@ import {
   type DocumentDefinitionInput,
 } from "@mais/core";
 import { fontMeasurer } from "./fonts";
-import { renderCalibrationHtml, renderPdf, renderThermalHtml } from "./index";
+import { renderCalibrationHtml, renderPdf, renderSvgPages, renderThermalHtml } from "./index";
 import { layoutText, prepareRecord, type TextItem } from "./prepare";
 
 const mmOf = (pt: number) => Math.round((pt / MM_TO_PT) * 10) / 10;
@@ -202,5 +202,41 @@ describe("HTML térmico", () => {
     expect(
       renderCalibrationHtml(parseDefinition(LABEL_80X40).page, { embedFonts: false }),
     ).toContain("80 × 40 mm");
+  });
+});
+
+describe("SVG para a térmica (ZPL)", () => {
+  it("uma página por inscrição, no tamanho da folha, com fontes embutidas", () => {
+    const pages = renderSvgPages(LABEL_80X40, [SAMPLE_REGISTRATION, SAMPLE_REGISTRATION]);
+    expect(pages).toHaveLength(2);
+    const p = pages[0]!;
+    expect([p.widthMm, p.heightMm]).toEqual([80, 40]);
+    expect(p.svg).toMatch(
+      /^<svg xmlns="http:\/\/www.w3.org\/2000\/svg" width="80mm" height="40mm"/,
+    );
+    expect(p.svg).toContain("@font-face");
+    expect(p.svg).toContain("data:font/ttf;base64,");
+    // O QR vira um caminho e o nome aparece como texto
+    expect(p.svg).toMatch(/<path [^>]*d="M\d/);
+    expect(p.svg).toContain("<text");
+  });
+
+  it("aplica a rotação do modelo trocando largura e altura da folha", () => {
+    const def = parseDefinition(LABEL_80X40);
+    const rotated = { ...def, page: { ...def.page, rotate: 90 as const } };
+    const [p] = renderSvgPages(rotated, [SAMPLE_REGISTRATION]);
+    expect([p!.widthMm, p!.heightMm]).toEqual([40, 80]);
+    expect(p!.svg).toContain("rotate(90)");
+  });
+
+  it("escapa o texto (nada de marcação vinda dos dados)", () => {
+    const data = {
+      ...SAMPLE_REGISTRATION,
+      person: { ...SAMPLE_REGISTRATION.person, badgeName: "Ana <b>&</b>" },
+    };
+    const [p] = renderSvgPages(LABEL_80X40, [data]);
+    expect(p!.svg).not.toContain("<b>");
+    expect(p!.svg).toMatch(/&lt;b&gt;/i);
+    expect(p!.svg).toContain("&amp;");
   });
 });
