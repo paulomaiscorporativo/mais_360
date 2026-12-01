@@ -68,6 +68,35 @@ export async function checkInRegistration(
   };
   const r = await db.registration.findFirst({ where, include });
   if (!r) return { ok: false, error: "Convite não encontrado neste evento." };
+  return checkInRow(db, scope, r, operator, now);
+}
+
+/**
+ * Credencia pela inscrição já identificada (busca do balcão, rosto no totem).
+ * É o MESMO check-in do QR: mesma gravação condicional e mesmas réguas.
+ */
+export async function checkInRegistrationById(
+  db: PrismaClient,
+  scope: { tenantId: string; projectId: string },
+  registrationId: string,
+  operator: string,
+  now: Date = new Date(),
+): Promise<CheckinResult> {
+  const r = await db.registration.findFirst({
+    where: { id: registrationId, tenantId: scope.tenantId, projectId: scope.projectId },
+    include,
+  });
+  if (!r) return { ok: false, error: "Inscrição não encontrada neste evento." };
+  return checkInRow(db, scope, r, operator, now);
+}
+
+async function checkInRow(
+  db: PrismaClient,
+  scope: { tenantId: string; projectId: string },
+  r: Row,
+  operator: string,
+  now: Date,
+): Promise<CheckinResult> {
   if (r.status === "CANCELED")
     return { ok: false, error: "Convite cancelado. Encaminhe à organização.", guest: toGuest(r) };
   if (r.checkedInAt) return { ok: true, already: true, guest: toGuest(r) };
