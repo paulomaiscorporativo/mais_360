@@ -19,12 +19,21 @@ import { changeAssignmentStatus } from "@/server/teams-core";
 /** Área do colaborador: pedir código, entrar, responder à escala, sair. */
 
 export const askCrewCode = defineAction(
-  z.object({ ws: z.string(), contact: z.string().trim().min(3, "Informe seu e-mail ou celular.").max(160) }),
+  z.object({
+    ws: z.string(),
+    contact: z.string().trim().min(3, "Informe seu e-mail ou celular.").max(160),
+  }),
   async ({ ws, contact }) => requestCrewAccess(ws, contact),
 );
 
 export const enterWithCode = defineAction(
-  z.object({ ws: z.string(), code: z.string().trim().regex(/^\d{6}$/, "O código tem 6 números.") }),
+  z.object({
+    ws: z.string(),
+    code: z
+      .string()
+      .trim()
+      .regex(/^\d{6}$/, "O código tem 6 números."),
+  }),
   async ({ ws, code }) => {
     await verifyCrewCode(ws, code);
     return { href: `/escala/${ws}` };

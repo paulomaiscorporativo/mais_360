@@ -26,7 +26,11 @@ export default async function CrewPage({
     c.db.crewMember.findMany({
       where: {
         archivedAt: null,
-        ...(situacao === "ativos" ? { active: true } : situacao === "inativos" ? { active: false } : {}),
+        ...(situacao === "ativos"
+          ? { active: true }
+          : situacao === "inativos"
+            ? { active: false }
+            : {}),
         ...(q ? { searchText: { contains: q } } : {}),
         ...(sp.funcao ? { skills: { has: sp.funcao } } : {}),
       },
@@ -64,7 +68,7 @@ export default async function CrewPage({
     kind: CREW_KIND_LABEL[m.kind],
     skills: m.skills,
     owner: m.ownerUserId ? (owners.get(m.ownerUserId) ?? "") : "",
-    mine: !m.ownerUserId || m.ownerUserId === c.userId,
+    mine: c.isAdmin || !m.ownerUserId || m.ownerUserId === c.userId,
     active: m.active,
     upcoming: m._count.shifts,
     absentUntil: m.absences[0] ? dateKeyOf(m.absences[0].endDate) : null,

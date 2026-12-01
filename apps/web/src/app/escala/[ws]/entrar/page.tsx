@@ -15,7 +15,7 @@ export default async function CrewEnterPage({ params }: { params: Promise<{ ws: 
     <CrewShell workspaceName={workspace.name}>
       <div className="mx-auto w-full max-w-sm pt-6">
         <h1 className="font-display text-[34px] leading-tight tracking-tight">Sua escala</h1>
-        <p className="text-fg-muted mt-2 text-md">
+        <p className="text-fg-muted text-md mt-2">
           Veja seus turnos, confirme presença e receba os avisos da equipe {workspace.name}. Sem
           senha: enviamos um código para o seu e-mail ou WhatsApp.
         </p>

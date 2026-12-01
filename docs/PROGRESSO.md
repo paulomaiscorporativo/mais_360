@@ -214,6 +214,28 @@ existem.
 
 Após cada par: integrar, gerar migração se houver mudança de schema, `npm run check` + build.
 
+## Equipes de eventos (frente `f5-equipes`, 01/12/2026)
+
+Módulo novo `EVENT_TEAMS` + recurso de projeto `STAFFING`, inspirado no legado `escala`. Guia
+completo em `docs/EQUIPES.md`.
+
+- Schema `teams.prisma` (migração `equipes_de_eventos`): banco de equipe do **assinante**,
+  gestores designados, código de acesso, afastamentos, empréstimos, escala, turnos, avisos,
+  recursos e reservas. `SessionKind.CREW` para a área do colaborador.
+- Regras puras em `@mais/core/teams` (sobreposição com fuso, conflitos, disponibilidade,
+  transições de escala e empréstimo, lembretes, horas, calendário) + `@mais/core/access/crew`.
+- Telas: `/console/<ws>/equipes` (pessoas, calendário, recursos, empréstimos, horas, gestores),
+  aba **Escala** no projeto, área do colaborador `/escala/<ws>` (código/link mágico, sem senha).
+- Dupla reserva com trava `pg_advisory_xact_lock` por pessoa/recurso; testes de integração em
+  `apps/web/src/server/teams.itest.ts`.
+- Integrações opcionais checadas no servidor: Comunicação (convites, alterações, avisos,
+  lembretes D-1/H-x pelo worker `crew.reminders`), Documentos (exportação Excel/PDF; sem ele, CSV),
+  Autoatendimento (vínculo opcional recurso → totem, sem FK). Equipes funciona sozinho.
+- Seed: `EVENT_TEAMS` nos planos Profissional e Enterprise; dados demo em `seed-demo-teams.ts`.
+
+**Pendências:** lembrete WhatsApp de madrugada espera a janela do número; leitor do
+credenciamento reconhecer `EQ-`; vagas/posições e troca de turno; importação do legado.
+
 ## Como retomar
 
 Ler este arquivo e `docs/BLUEPRINT.md` (seção 11, roteiro). Trabalho em frentes paralelas:

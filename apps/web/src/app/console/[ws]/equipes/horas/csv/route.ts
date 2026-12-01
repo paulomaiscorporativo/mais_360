@@ -17,7 +17,15 @@ export async function GET(req: Request, { params }: { params: Promise<{ ws: stri
     const rows = await crewHoursReport(c.db, month, tz);
     const hours = (min: number) => (min / 60).toFixed(2).replace(".", ",");
     const text = toCsv(
-      ["Pessoa", "Vínculo", "Projetos", "Turnos", "Horas escaladas", "Turnos com check-in", "Horas realizadas"],
+      [
+        "Pessoa",
+        "Vínculo",
+        "Projetos",
+        "Turnos",
+        "Horas escaladas",
+        "Turnos com check-in",
+        "Horas realizadas",
+      ],
       rows.map((r) => [
         r.name,
         CREW_KIND_LABEL[r.kind],

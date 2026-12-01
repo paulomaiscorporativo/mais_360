@@ -1,7 +1,12 @@
 import * as XLSX from "xlsx";
 import { formatInZone, formatPhoneBR } from "@mais/core";
 import { encodeCsv, toCsv } from "@mais/core/csv";
-import { ASSIGNMENT_STATUS_LABEL, durationMinutes, formatMinutes, localTime } from "@mais/core/teams";
+import {
+  ASSIGNMENT_STATUS_LABEL,
+  durationMinutes,
+  formatMinutes,
+  localTime,
+} from "@mais/core/teams";
 import { audit } from "@/server/audit";
 import { AppError } from "@/server/errors";
 import { printListHtml } from "@/server/print-list";
@@ -23,9 +28,12 @@ export async function GET(
   try {
     const p = await requireProjectFeature(ws, tenant, project, "STAFFING");
     if ((formato === "xlsx" || formato === "pdf") && !p.modules.has("DOCUMENTS"))
-      return new Response("Excel e PDF precisam do módulo Vouchers e documentos. Use ?formato=csv.", {
-        status: 404,
-      });
+      return new Response(
+        "Excel e PDF precisam do módulo Vouchers e documentos. Use ?formato=csv.",
+        {
+          status: 404,
+        },
+      );
     const tz = p.project.timezone ?? p.tenant.timezone;
     const contacts = !!(await crewAuthorityFor(p.workspace, p.viewer));
     const assignments = await p.db.staffAssignment.findMany({
@@ -64,7 +72,9 @@ export async function GET(
             ASSIGNMENT_STATUS_LABEL[a.status],
             s?.location ?? "",
             s?.meetingPoint ?? "",
-            ...(contacts ? [a.crewMember.phone ? formatPhoneBR(a.crewMember.phone) : "", a.crewMember.email] : []),
+            ...(contacts
+              ? [a.crewMember.phone ? formatPhoneBR(a.crewMember.phone) : "", a.crewMember.email]
+              : []),
             s?.checkInAt ? localTime(s.checkInAt, tz) : "",
             s?.checkOutAt ? localTime(s.checkOutAt, tz) : "",
           ],
@@ -108,16 +118,30 @@ export async function GET(
         landscape: true,
       });
       return new Response(html, {
-        headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "private, no-store" },
+        headers: {
+          "Content-Type": "text/html; charset=utf-8",
+          "Cache-Control": "private, no-store",
+        },
       });
     }
-    return new Response(Buffer.from(encodeCsv(toCsv(header, rows.map((r) => r.cells)), "utf-8")), {
-      headers: {
-        "Content-Type": "text/csv; charset=utf-8",
-        "Content-Disposition": `attachment; filename="${file}.csv"`,
-        "Cache-Control": "private, no-store",
+    return new Response(
+      Buffer.from(
+        encodeCsv(
+          toCsv(
+            header,
+            rows.map((r) => r.cells),
+          ),
+          "utf-8",
+        ),
+      ),
+      {
+        headers: {
+          "Content-Type": "text/csv; charset=utf-8",
+          "Content-Disposition": `attachment; filename="${file}.csv"`,
+          "Cache-Control": "private, no-store",
+        },
       },
-    });
+    );
   } catch (err) {
     if (err instanceof AppError) return new Response("Não encontrado.", { status: 404 });
     throw err;

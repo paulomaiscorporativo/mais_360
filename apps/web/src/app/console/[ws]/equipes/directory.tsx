@@ -6,10 +6,7 @@ import { useState } from "react";
 import { shortDate } from "@mais/core/teams";
 import { Avatar, Badge, Button, DataTable, EmptyState, Input, type Column } from "@/components/ui";
 import { Select } from "@/components/ui/controls";
-import {
-  BLANK_MEMBER,
-  CrewMemberSheet,
-} from "@/components/teams/crew-member-sheet";
+import { BLANK_MEMBER, CrewMemberSheet } from "@/components/teams/crew-member-sheet";
 
 export type CrewRow = {
   id: string;
@@ -124,7 +121,7 @@ export function CrewDirectory({
       cell: (r) =>
         r.absentUntil ? (
           <Badge tone="warning" size="sm">
-            Afastado até {shortDate(r.absentUntil)}
+            Afastamento até {shortDate(r.absentUntil)}
           </Badge>
         ) : r.upcoming ? (
           <span className="tabular text-fg-muted text-sm">

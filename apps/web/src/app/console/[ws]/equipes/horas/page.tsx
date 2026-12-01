@@ -66,7 +66,11 @@ export default async function HoursPage({
         <>
           <div className="border-border bg-border grid grid-cols-3 gap-px overflow-hidden rounded-md border">
             <Stat className="bg-surface px-5 py-4" label="Pessoas escaladas" value={rows.length} />
-            <Stat className="bg-surface px-5 py-4" label="Horas escaladas" value={formatMinutes(total)} />
+            <Stat
+              className="bg-surface px-5 py-4"
+              label="Horas escaladas"
+              value={formatMinutes(total)}
+            />
             <Stat
               className="bg-surface px-5 py-4"
               label="Horas com check-in"
@@ -79,21 +83,36 @@ export default async function HoursPage({
               <caption className="sr-only">Horas por colaborador em {monthLabel(month)}</caption>
               <thead className="bg-surface-muted text-fg-subtle text-xs">
                 <tr className="border-border border-b">
-                  <th scope="col" className="h-9 px-5 font-medium">Pessoa</th>
-                  <th scope="col" className="px-4 font-medium">Projetos</th>
-                  <th scope="col" className="px-4 text-right font-medium">Turnos</th>
-                  <th scope="col" className="px-4 text-right font-medium">Escaladas</th>
-                  <th scope="col" className="px-5 text-right font-medium">Com check-in</th>
+                  <th scope="col" className="h-9 px-5 font-medium">
+                    Pessoa
+                  </th>
+                  <th scope="col" className="px-4 font-medium">
+                    Projetos
+                  </th>
+                  <th scope="col" className="px-4 text-right font-medium">
+                    Turnos
+                  </th>
+                  <th scope="col" className="px-4 text-right font-medium">
+                    Escaladas
+                  </th>
+                  <th scope="col" className="px-5 text-right font-medium">
+                    Com check-in
+                  </th>
                 </tr>
               </thead>
               <tbody>
                 {rows.map((r) => (
                   <tr key={r.crewMemberId} className="border-border border-b last:border-b-0">
                     <td className="h-12 px-5">
-                      <Link href={`${crewBase(ws)}/${r.crewMemberId}`} className="font-medium hover:underline">
+                      <Link
+                        href={`${crewBase(ws)}/${r.crewMemberId}`}
+                        className="font-medium hover:underline"
+                      >
                         {r.name}
                       </Link>
-                      <span className="text-fg-subtle block text-xs">{CREW_KIND_LABEL[r.kind]}</span>
+                      <span className="text-fg-subtle block text-xs">
+                        {CREW_KIND_LABEL[r.kind]}
+                      </span>
                     </td>
                     <td className="text-fg-muted px-4">{r.projects.join(", ")}</td>
                     <td className="tabular px-4 text-right">{r.shifts}</td>

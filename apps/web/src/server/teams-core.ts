@@ -185,7 +185,7 @@ export async function addAssignment(
     if (member.archivedAt || !member.active)
       return {
         ok: false as const,
-        error: `${member.name} está inativo. Reative o cadastro para escalar.`,
+        error: `O cadastro de ${member.name} está inativo. Reative para escalar.`,
       };
     if (scope.startsAt && scope.endsAt) {
       const problem = await allocationCheck(tx, {

@@ -1,7 +1,12 @@
 "use server";
 
 import { z } from "zod";
-import { crewManagerDesignationProblem, foldText, normalizeEmail, normalizePhone } from "@mais/core";
+import {
+  crewManagerDesignationProblem,
+  foldText,
+  normalizeEmail,
+  normalizePhone,
+} from "@mais/core";
 import {
   ABSENCE_KINDS,
   CREW_KINDS,
@@ -196,7 +201,8 @@ export const saveAbsence = defineAction(
     const end = dateFromKey(input.endDate);
     if (!start) throw invalidFields({ startDate: "Data inválida." });
     if (!end) throw invalidFields({ endDate: "Data inválida." });
-    if (end < start) throw invalidFields({ endDate: "A volta precisa ser igual ou depois da saída." });
+    if (end < start)
+      throw invalidFields({ endDate: "A volta precisa ser igual ou depois da saída." });
     const a = await c.db.crewAbsence.create({
       data: {
         workspaceId: c.workspaceId,
@@ -223,7 +229,13 @@ export const saveAbsence = defineAction(
       userId: c.userId,
       entityType: "CrewAbsence",
       entityId: a.id,
-      data: { workspaceId: c.workspaceId, crewMemberId: m.id, kind: input.kind, startDate: input.startDate, endDate: input.endDate },
+      data: {
+        workspaceId: c.workspaceId,
+        crewMemberId: m.id,
+        kind: input.kind,
+        startDate: input.startDate,
+        endDate: input.endDate,
+      },
     });
     return { id: a.id, clashes };
   },
@@ -277,7 +289,10 @@ export const saveResource = defineAction(
     }
     let rid = id;
     if (id) {
-      const r = await c.db.crewResource.updateMany({ where: { id }, data: { ...data, kioskDeviceId: kiosk } });
+      const r = await c.db.crewResource.updateMany({
+        where: { id },
+        data: { ...data, kioskDeviceId: kiosk },
+      });
       if (!r.count) throw notFound("Recurso não encontrado.");
     } else {
       rid = (
@@ -351,7 +366,14 @@ export const requestLoan = defineAction(
       userId: c.userId,
       entityType: "CrewLoan",
       entityId: loan.id,
-      data: { workspaceId: c.workspaceId, crewMemberId: m.id, ownerUserId: m.ownerUserId, startDate: input.startDate, endDate: input.endDate, projectLabel: input.projectLabel },
+      data: {
+        workspaceId: c.workspaceId,
+        crewMemberId: m.id,
+        ownerUserId: m.ownerUserId,
+        startDate: input.startDate,
+        endDate: input.endDate,
+        projectLabel: input.projectLabel,
+      },
     });
     return { id: loan.id };
   },

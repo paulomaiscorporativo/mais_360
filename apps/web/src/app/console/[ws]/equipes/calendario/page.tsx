@@ -117,8 +117,10 @@ export default async function CrewCalendarPage({
       push(day, {
         key: `${a.id}-${day}`,
         kind: "absence",
-        title: person ? ABSENCE_KIND_LABEL[a.kind] : a.crewMember.name.split(" ").slice(0, 2).join(" "),
-        detail: person ? "Afastado" : ABSENCE_KIND_LABEL[a.kind],
+        title: person
+          ? ABSENCE_KIND_LABEL[a.kind]
+          : a.crewMember.name.split(" ").slice(0, 2).join(" "),
+        detail: person ? "Dia inteiro" : ABSENCE_KIND_LABEL[a.kind],
         tone: "warning",
       });
   }

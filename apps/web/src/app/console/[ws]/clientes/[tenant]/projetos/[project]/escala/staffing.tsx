@@ -89,7 +89,14 @@ export type StaffingData = {
     checkinCode: string;
     shifts: CheckinShift[];
   }[];
-  notices: { id: string; title: string; body: string; author: string; when: string; target: string }[];
+  notices: {
+    id: string;
+    title: string;
+    body: string;
+    author: string;
+    when: string;
+    target: string;
+  }[];
   bookings: {
     id: string;
     resource: string;
@@ -124,6 +131,7 @@ type CheckinShift = {
   checkIn: string | null;
   checkOut: string | null;
   action: "CHECK_IN" | "CHECK_OUT" | "DONE";
+  checkable: boolean;
   past: boolean;
 };
 type ShiftEdit = {
@@ -168,7 +176,9 @@ export function Staffing({ data }: { data: StaffingData }) {
 
   const active = data.assignments.filter((a) => a.status !== "CANCELED");
   const removed = data.assignments.filter((a) => a.status === "CANCELED");
-  const pendingWithShifts = data.assignments.filter((a) => a.status === "PENDING" && a.shifts.length);
+  const pendingWithShifts = data.assignments.filter(
+    (a) => a.status === "PENDING" && a.shifts.length,
+  );
 
   const exportHref = (formato: string) =>
     `/console/${data.ws}/clientes/${data.tenant}/projetos/${data.projectSlug}/escala/exportar?formato=${formato}`;
@@ -462,7 +472,10 @@ export function Staffing({ data }: { data: StaffingData }) {
                 {data.canEdit && !data.resources.length ? (
                   <>
                     Cadastre vans, tablets e rádios em{" "}
-                    <Link className="text-brand-text hover:underline" href={`/console/${data.ws}/equipes/recursos`}>
+                    <Link
+                      className="text-brand-text hover:underline"
+                      href={`/console/${data.ws}/equipes/recursos`}
+                    >
                       Recursos
                     </Link>{" "}
                     para reservar aqui.
@@ -474,18 +487,48 @@ export function Staffing({ data }: { data: StaffingData }) {
             )}
           </Panel>
 
-          {data.canEdit && <ReminderSettings ctx={ctx} initial={data.settings} communication={data.communication} />}
+          {data.canEdit && (
+            <ReminderSettings
+              ctx={ctx}
+              initial={data.settings}
+              communication={data.communication}
+            />
+          )}
         </aside>
       </div>
 
       {adding && (
-        <AddPersonSheet ctx={ctx} candidates={data.candidates} ws={data.ws} onClose={() => setAdding(false)} />
+        <AddPersonSheet
+          ctx={ctx}
+          candidates={data.candidates}
+          ws={data.ws}
+          onClose={() => setAdding(false)}
+        />
       )}
-      {shift && <ShiftSheet ctx={ctx} initial={shift} tzLabel={data.tzLabel} onClose={() => setShift(null)} />}
+      {shift && (
+        <ShiftSheet
+          ctx={ctx}
+          initial={shift}
+          tzLabel={data.tzLabel}
+          onClose={() => setShift(null)}
+        />
+      )}
       {notice && (
-        <NoticeSheet ctx={ctx} target={notice} communication={data.communication} onClose={() => setNotice(null)} />
+        <NoticeSheet
+          ctx={ctx}
+          target={notice}
+          communication={data.communication}
+          onClose={() => setNotice(null)}
+        />
       )}
-      {booking && <BookingSheet ctx={ctx} resources={data.resources} defaultDate={data.defaultDate} onClose={() => setBooking(false)} />}
+      {booking && (
+        <BookingSheet
+          ctx={ctx}
+          resources={data.resources}
+          defaultDate={data.defaultDate}
+          onClose={() => setBooking(false)}
+        />
+      )}
       {role && <RoleSheet ctx={ctx} a={role} onClose={() => setRole(null)} />}
       <ConfirmDialog
         open={!!remove}
@@ -507,7 +550,15 @@ export function Staffing({ data }: { data: StaffingData }) {
   );
 }
 
-function Kpi({ label, value, tone }: { label: string; value: number; tone?: "success" | "warning" }) {
+function Kpi({
+  label,
+  value,
+  tone,
+}: {
+  label: string;
+  value: number;
+  tone?: "success" | "warning";
+}) {
   return (
     <div className="bg-surface min-w-28 px-4 py-3">
       <dt className="text-fg-subtle text-xs font-medium">{label}</dt>
@@ -616,12 +667,20 @@ function AssignmentCard({
         {a.shifts.length ? (
           <ul className="border-border divide-border divide-y rounded-md border">
             {a.shifts.map((s) => (
-              <li key={s.id} className={cn("flex flex-wrap items-center gap-x-3 gap-y-2 px-3 py-2.5", s.past && "bg-surface-muted/50")}>
+              <li
+                key={s.id}
+                className={cn(
+                  "flex flex-wrap items-center gap-x-3 gap-y-2 px-3 py-2.5",
+                  s.past && "bg-surface-muted/50",
+                )}
+              >
                 <div className="min-w-0 flex-1 basis-56">
                   <p className="tabular text-sm font-medium">{s.label}</p>
                   {(s.location || s.meetingPoint) && (
                     <p className="text-fg-subtle truncate text-xs">
-                      {[s.location, s.meetingPoint && `Encontro: ${s.meetingPoint}`].filter(Boolean).join(" · ")}
+                      {[s.location, s.meetingPoint && `Encontro: ${s.meetingPoint}`]
+                        .filter(Boolean)
+                        .join(" · ")}
                     </p>
                   )}
                   {(s.checkIn || s.checkOut) && (
@@ -633,13 +692,23 @@ function AssignmentCard({
                 </div>
                 {canEdit && (
                   <div className="flex items-center gap-1">
-                    {!declined && s.action !== "DONE" && (
-                      <Button size="sm" variant="secondary" disabled={pending} onClick={() => onCheck(s.id)}>
+                    {!declined && s.checkable && s.action !== "DONE" && (
+                      <Button
+                        size="sm"
+                        variant="secondary"
+                        disabled={pending}
+                        onClick={() => onCheck(s.id)}
+                      >
                         {s.action === "CHECK_IN" ? <LogIn /> : <LogOut />}
                         {s.action === "CHECK_IN" ? "Chegada" : "Saída"}
                       </Button>
                     )}
-                    <Button variant="ghost" size="icon-sm" aria-label={`Editar turno ${s.label}`} onClick={() => onEditShift(s)}>
+                    <Button
+                      variant="ghost"
+                      size="icon-sm"
+                      aria-label={`Editar turno ${s.label}`}
+                      onClick={() => onEditShift(s)}
+                    >
                       <Pencil />
                     </Button>
                     <Button
@@ -687,14 +756,20 @@ function AddPersonSheet({
   const [role, setRole] = useState("");
   const { run, pending, errors } = useRunAction();
   const fold = (s: string) => s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
-  const list = candidates.filter((c) => !q || fold(`${c.name} ${c.skills.join(" ")}`).includes(fold(q)));
+  const list = candidates.filter(
+    (c) => !q || fold(`${c.name} ${c.skills.join(" ")}`).includes(fold(q)),
+  );
 
   return (
     <Sheet
       open
       onOpenChange={(o) => !o && onClose()}
       title={picked ? `Escalar ${picked.name.split(" ")[0]}` : "Adicionar à escala"}
-      description={picked ? "Defina a função; os turnos vêm em seguida." : "Disponibilidade calculada no período do projeto."}
+      description={
+        picked
+          ? "Defina a função; os turnos vêm em seguida."
+          : "Disponibilidade calculada no período do projeto."
+      }
       footer={
         picked ? (
           <>
@@ -724,16 +799,24 @@ function AddPersonSheet({
       {picked ? (
         <div className="flex flex-col gap-4">
           {picked.needsLoan && (
-            <Notice tone="warning" icon={<AlertTriangle />} title={`${picked.name} é da equipe de ${picked.owner}`}>
+            <Notice
+              tone="warning"
+              icon={<AlertTriangle />}
+              title={`${picked.name} é da equipe de ${picked.owner}`}
+            >
               Peça um empréstimo para o período antes de escalar.{" "}
-              <Link className="text-brand-text font-medium hover:underline" href={`/console/${ws}/equipes/${picked.id}`}>
+              <Link
+                className="text-brand-text font-medium hover:underline"
+                href={`/console/${ws}/equipes/${picked.id}`}
+              >
                 Pedir empréstimo
               </Link>
             </Notice>
           )}
           {picked.availability && picked.availability !== "AVAILABLE" && (
             <Notice tone="warning" icon={<AlertTriangle />}>
-              {picked.availabilityLabel} em parte do período. Os conflitos são conferidos turno a turno.
+              {picked.availabilityLabel} em parte do período. Os conflitos são conferidos turno a
+              turno.
             </Notice>
           )}
           <TextField
@@ -811,7 +894,11 @@ function AddPersonSheet({
                   </button>
                 </li>
               ))}
-              {!list.length && <li className="text-fg-subtle px-3 py-6 text-center text-sm">Ninguém com esse nome ou função.</li>}
+              {!list.length && (
+                <li className="text-fg-subtle px-3 py-6 text-center text-sm">
+                  Ninguém com esse nome ou função.
+                </li>
+              )}
             </ul>
           )}
         </div>
@@ -875,9 +962,21 @@ function ShiftSheet({
       }
     >
       <div className="flex flex-col gap-4">
-        <TextField label="Data" type="date" value={f.date} onChange={set("date")} error={errors.date} />
+        <TextField
+          label="Data"
+          type="date"
+          value={f.date}
+          onChange={set("date")}
+          error={errors.date}
+        />
         <div className="grid grid-cols-2 gap-4">
-          <TextField label="Início" type="time" value={f.start} onChange={set("start")} error={errors.start} />
+          <TextField
+            label="Início"
+            type="time"
+            value={f.start}
+            onChange={set("start")}
+            error={errors.start}
+          />
           <TextField
             label="Fim"
             type="time"
@@ -887,7 +986,13 @@ function ShiftSheet({
             hint={overnight ? "Termina no dia seguinte." : undefined}
           />
         </div>
-        <TextField label="Local" value={f.location} onChange={set("location")} placeholder="Pavilhão A, recepção" optional />
+        <TextField
+          label="Local"
+          value={f.location}
+          onChange={set("location")}
+          placeholder="Pavilhão A, recepção"
+          optional
+        />
         <TextField
           label="Ponto de encontro"
           value={f.meetingPoint}
@@ -951,12 +1056,19 @@ function NoticeSheet({
           <Button
             loading={pending}
             onClick={() =>
-              run(() => postStaffNotice({ ...ctx, assignmentId: target.assignmentId, title, body }), {
-                onSuccess: (r) => {
-                  toast.success(r.queued ? `Aviso publicado e enviado (${r.queued} mensagens).` : "Aviso publicado.");
-                  onClose();
+              run(
+                () => postStaffNotice({ ...ctx, assignmentId: target.assignmentId, title, body }),
+                {
+                  onSuccess: (r) => {
+                    toast.success(
+                      r.queued
+                        ? `Aviso publicado e enviado (${r.queued} mensagens).`
+                        : "Aviso publicado.",
+                    );
+                    onClose();
+                  },
                 },
-              })
+              )
             }
           >
             <Megaphone /> Publicar
@@ -965,8 +1077,21 @@ function NoticeSheet({
       }
     >
       <div className="flex flex-col gap-4">
-        <TextField label="Título" value={title} onChange={setTitle} error={errors.title} placeholder="Uniforme do dia 12" />
-        <TextField label="Mensagem" value={body} onChange={setBody} error={errors.body} multiline rows={6} />
+        <TextField
+          label="Título"
+          value={title}
+          onChange={setTitle}
+          error={errors.title}
+          placeholder="Uniforme do dia 12"
+        />
+        <TextField
+          label="Mensagem"
+          value={body}
+          onChange={setBody}
+          error={errors.body}
+          multiline
+          rows={6}
+        />
       </div>
     </Sheet>
   );
@@ -1007,7 +1132,10 @@ function BookingSheet({
           <Button
             loading={pending}
             onClick={() =>
-              run(() => bookResource({ ...ctx, ...f }), { success: "Recurso reservado.", onSuccess: onClose })
+              run(() => bookResource({ ...ctx, ...f }), {
+                success: "Recurso reservado.",
+                onSuccess: onClose,
+              })
             }
           >
             Reservar
@@ -1032,10 +1160,28 @@ function BookingSheet({
           )}
         </Field>
         <div className="grid grid-cols-2 gap-4">
-          <TextField label="Retirada" type="date" value={f.date} onChange={set("date")} error={errors.date} />
+          <TextField
+            label="Retirada"
+            type="date"
+            value={f.date}
+            onChange={set("date")}
+            error={errors.date}
+          />
           <TextField label="Horário" type="time" value={f.start} onChange={set("start")} />
-          <TextField label="Devolução" type="date" value={f.endDate} onChange={set("endDate")} error={errors.endDate} />
-          <TextField label="Horário" type="time" value={f.end} onChange={set("end")} error={errors.end} />
+          <TextField
+            label="Devolução"
+            type="date"
+            value={f.endDate}
+            onChange={set("endDate")}
+            error={errors.endDate}
+          />
+          <TextField
+            label="Horário"
+            type="time"
+            value={f.end}
+            onChange={set("end")}
+            error={errors.end}
+          />
         </div>
         <TextField label="Observações" value={f.notes} onChange={set("notes")} optional />
       </div>
@@ -1059,7 +1205,12 @@ function RoleSheet({ ctx, a, onClose }: { ctx: Ctx; a: Assignment; onClose: () =
           </Button>
           <Button
             loading={pending}
-            onClick={() => run(() => updateAssignment({ ...ctx, id: a.id, role, notes }), { success: "Salvo.", onSuccess: onClose })}
+            onClick={() =>
+              run(() => updateAssignment({ ...ctx, id: a.id, role, notes }), {
+                success: "Salvo.",
+                onSuccess: onClose,
+              })
+            }
           >
             Salvar
           </Button>
@@ -1067,8 +1218,19 @@ function RoleSheet({ ctx, a, onClose }: { ctx: Ctx; a: Assignment; onClose: () =
       }
     >
       <div className="flex flex-col gap-4">
-        <TextField label="Função neste projeto" value={role} onChange={setRole} error={errors.role} />
-        <TextField label="Observações para a equipe de operação" value={notes} onChange={setNotes} multiline optional />
+        <TextField
+          label="Função neste projeto"
+          value={role}
+          onChange={setRole}
+          error={errors.role}
+        />
+        <TextField
+          label="Observações para a equipe de operação"
+          value={notes}
+          onChange={setNotes}
+          multiline
+          optional
+        />
       </div>
     </Sheet>
   );
@@ -1082,7 +1244,10 @@ function ScanBox({ ctx }: { ctx: Ctx }) {
   const { run, pending } = useRunAction();
   return (
     <Panel>
-      <PanelHeader title="Check-in da equipe" description="Leia o QR da área do colaborador ou digite o código EQ-." />
+      <PanelHeader
+        title="Check-in da equipe"
+        description="Leia o QR da área do colaborador ou digite o código EQ-."
+      />
       <form
         className="flex flex-col gap-2 px-5 py-4"
         onSubmit={(e) => {
@@ -1092,7 +1257,10 @@ function ScanBox({ ctx }: { ctx: Ctx }) {
           setCode("");
           void run(() => scanCrewBadge({ ...ctx, code: value }), {
             onSuccess: (r) =>
-              setLast({ ok: true, text: `${r.name}: ${r.action === "CHECK_IN" ? "chegada" : "saída"} · ${r.shift}` }),
+              setLast({
+                ok: true,
+                text: `${r.name}: ${r.action === "CHECK_IN" ? "chegada" : "saída"} · ${r.shift}`,
+              }),
           }).then((ok) => {
             if (!ok) setLast({ ok: false, text: "Leitura não registrada. Veja o aviso." });
             ref.current?.focus();
@@ -1136,7 +1304,9 @@ function ReminderSettings({
   const { run, pending } = useRunAction();
   const save = (next: typeof f) => {
     setF(next);
-    void run(() => saveStaffingSettings({ ...ctx, ...next }), { success: "Lembretes atualizados." });
+    void run(() => saveStaffingSettings({ ...ctx, ...next }), {
+      success: "Lembretes atualizados.",
+    });
   };
   return (
     <Panel>

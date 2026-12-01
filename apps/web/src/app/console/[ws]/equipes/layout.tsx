@@ -24,7 +24,10 @@ export default async function CrewLayout({
   return (
     <>
       <PageHeader
-        crumbs={[{ label: c.workspace.name, href: `/console/${ws}` }, { label: "Equipes de eventos" }]}
+        crumbs={[
+          { label: c.workspace.name, href: `/console/${ws}` },
+          { label: "Equipes de eventos" },
+        ]}
         title="Equipes de eventos"
         description="A equipe que trabalha nos eventos de todos os clientes: cadastro, afastamentos, recursos e escalas."
         className="pb-4"

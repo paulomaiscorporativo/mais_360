@@ -3,6 +3,7 @@ import { formatInZone, formatPhoneBR, toLocalDate } from "@mais/core";
 import {
   ASSIGNMENT_STATUS_LABEL,
   AVAILABILITY_LABEL,
+  CHECKIN_WINDOW_MS,
   availabilityFor,
   describeShift,
   localDateSpan,
@@ -54,7 +55,10 @@ export default async function StaffingPage({
       orderBy: { startsAt: "asc" },
     }),
     canEdit
-      ? crew.crewResource.findMany({ where: { status: { not: "RETIRED" } }, orderBy: { name: "asc" } })
+      ? crew.crewResource.findMany({
+          where: { status: { not: "RETIRED" } },
+          orderBy: { name: "asc" },
+        })
       : Promise.resolve([]),
   ]);
 
@@ -62,7 +66,9 @@ export default async function StaffingPage({
   let candidates: StaffingData["candidates"] = [];
   if (canEdit) {
     const inStaff = new Set(
-      assignments.filter((a) => a.status !== "CANCELED" && a.status !== "DECLINED").map((a) => a.crewMemberId),
+      assignments
+        .filter((a) => a.status !== "CANCELED" && a.status !== "DECLINED")
+        .map((a) => a.crewMemberId),
     );
     const members = await crew.crewMember.findMany({
       where: { archivedAt: null, active: true },
@@ -77,7 +83,9 @@ export default async function StaffingPage({
       period
         ? occupyingShifts(prisma, p.workspace.id, ids, { from: period.startsAt, to: period.endsAt })
         : Promise.resolve([]),
-      period ? absencesIn(prisma, p.workspace.id, ids, localDateSpan(period, tz)) : Promise.resolve([]),
+      period
+        ? absencesIn(prisma, p.workspace.id, ids, localDateSpan(period, tz))
+        : Promise.resolve([]),
       userNames(members.map((m) => m.ownerUserId ?? "")),
     ]);
     candidates = members
@@ -98,8 +106,7 @@ export default async function StaffingPage({
           skills: m.skills,
           availability,
           availabilityLabel: availability ? AVAILABILITY_LABEL[availability] : "",
-          needsLoan:
-            authority !== "admin" && !!m.ownerUserId && m.ownerUserId !== p.viewer.user.id,
+          needsLoan: authority !== "admin" && !!m.ownerUserId && m.ownerUserId !== p.viewer.user.id,
           owner: m.ownerUserId ? (owners.get(m.ownerUserId) ?? "") : "",
         };
       });
@@ -145,6 +152,11 @@ export default async function StaffingPage({
         checkIn: s.checkInAt ? localTime(s.checkInAt, tz) : null,
         checkOut: s.checkOutAt ? localTime(s.checkOutAt, tz) : null,
         action: nextCheckinAction(s),
+        // Chegada/saída só perto do turno (ou com chegada aberta)
+        checkable:
+          (!!s.checkInAt && !s.checkOutAt) ||
+          (now.getTime() >= s.startsAt.getTime() - CHECKIN_WINDOW_MS &&
+            now.getTime() <= s.endsAt.getTime() + CHECKIN_WINDOW_MS),
         past: s.endsAt < now,
       })),
     })),

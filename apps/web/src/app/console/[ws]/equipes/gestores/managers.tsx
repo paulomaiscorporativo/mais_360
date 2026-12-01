@@ -22,9 +22,12 @@ export function ManagerList({ ws, rows }: { ws: string; rows: Row[] }) {
     <div className="flex flex-col gap-4">
       <p className="text-fg-muted max-w-2xl text-sm">
         Gestores de equipe cadastram pessoas (que ficam sob a responsabilidade deles), montam
-        escalas e respondem a pedidos de empréstimo. Donos e administradores já gerenciam tudo.
-        Para incluir alguém aqui, convide antes na{" "}
-        <Link href={`/console/${ws}/equipe`} className="text-brand-text underline-offset-4 hover:underline">
+        escalas e respondem a pedidos de empréstimo. Donos e administradores já gerenciam tudo. Para
+        incluir alguém aqui, convide antes na{" "}
+        <Link
+          href={`/console/${ws}/equipe`}
+          className="text-brand-text underline-offset-4 hover:underline"
+        >
           equipe do assinante
         </Link>
         .
@@ -44,11 +47,14 @@ export function ManagerList({ ws, rows }: { ws: string; rows: Row[] }) {
                   </p>
                   <p className="text-fg-subtle truncate text-sm">
                     {r.email}
-                    {r.people > 0 && ` · responsável por ${r.people} ${r.people === 1 ? "pessoa" : "pessoas"}`}
+                    {r.people > 0 &&
+                      ` · responsável por ${r.people} ${r.people === 1 ? "pessoa" : "pessoas"}`}
                   </p>
                 </div>
                 {r.implicit ? (
-                  <span className="text-fg-subtle text-sm">Gerencia por ser {r.roleLabel.toLowerCase()}</span>
+                  <span className="text-fg-subtle text-sm">
+                    Gerencia por ser {r.roleLabel.toLowerCase()}
+                  </span>
                 ) : (
                   <Switch
                     checked={on}
@@ -56,7 +62,9 @@ export function ManagerList({ ws, rows }: { ws: string; rows: Row[] }) {
                     aria-label={`${r.name} é gestor de equipe`}
                     onCheckedChange={(v) =>
                       run(() => setCrewManager({ ws, userId: r.userId, designated: v }), {
-                        success: v ? `${r.name} agora é gestor de equipe.` : `${r.name} deixou de ser gestor de equipe.`,
+                        success: v
+                          ? `${r.name} agora é gestor de equipe.`
+                          : `${r.name} deixou de ser gestor de equipe.`,
                       })
                     }
                   />

@@ -41,10 +41,19 @@ async function scheduleVersion(assignmentId: string) {
 }
 
 function notifyTarget(w: W) {
-  return { tenant: { id: w.tenantId, workspaceId: w.workspace.id }, workspaceSlug: w.workspace.slug };
+  return {
+    tenant: { id: w.tenantId, workspaceId: w.workspace.id },
+    workspaceSlug: w.workspace.slug,
+  };
 }
 
-function logEntry(w: W, action: string, entityType: string, entityId: string, data: Prisma.InputJsonValue = {}) {
+function logEntry(
+  w: W,
+  action: string,
+  entityType: string,
+  entityId: string,
+  data: Prisma.InputJsonValue = {},
+) {
   return audit({
     action,
     userId: w.viewer.user.id,
@@ -76,7 +85,10 @@ export const addToStaffing = defineAction(
       w.actor,
     );
     if (!r.ok) throw new AppError(r.error);
-    await logEntry(w, "staffing.assignment.add", "StaffAssignment", r.assignmentId, { crewMemberId, role });
+    await logEntry(w, "staffing.assignment.add", "StaffAssignment", r.assignmentId, {
+      crewMemberId,
+      role,
+    });
     return { id: r.assignmentId };
   },
 );
@@ -90,7 +102,10 @@ export const updateAssignment = defineAction(
   }),
   async ({ tenant, projectId, id, role, notes }) => {
     const w = await requireStaffingWriter(tenant, projectId);
-    const r = await w.db.staffAssignment.updateMany({ where: { id, projectId }, data: { role, notes } });
+    const r = await w.db.staffAssignment.updateMany({
+      where: { id, projectId },
+      data: { role, notes },
+    });
     if (!r.count) throw notFound("Escala não encontrada.");
     await logEntry(w, "staffing.assignment.update", "StaffAssignment", id, { role });
     return null;
@@ -116,9 +131,18 @@ export const setAssignmentStatus = defineAction(
     });
     if (!r.ok) throw new AppError(r.error);
     if (r.changed) {
-      await logEntry(w, "staffing.assignment.status", "StaffAssignment", id, { from: r.from, to, by: "manager" });
+      await logEntry(w, "staffing.assignment.status", "StaffAssignment", id, {
+        from: r.from,
+        to,
+        by: "manager",
+      });
       if (to === "CANCELED" && r.from !== "DECLINED")
-        await notifyAssignment({ ...notifyTarget(w), assignmentId: id, kind: "CANCELED", occurrence: String(Date.now()) });
+        await notifyAssignment({
+          ...notifyTarget(w),
+          assignmentId: id,
+          kind: "CANCELED",
+          occurrence: String(Date.now()),
+        });
       if (to === "PENDING" && (r.from === "CANCELED" || r.from === "DECLINED"))
         await notifyAssignment({
           ...notifyTarget(w),
@@ -150,7 +174,10 @@ export const sendInvites = defineAction(z.object(base), async ({ tenant, project
     queued += r.queued;
     communication = r.communication;
   }
-  await logEntry(w, "staffing.invites.send", "Project", projectId, { assignments: pending.length, queued });
+  await logEntry(w, "staffing.invites.send", "Project", projectId, {
+    assignments: pending.length,
+    queued,
+  });
   return { people: pending.length, queued, communication };
 });
 
@@ -183,15 +210,24 @@ export const saveShiftAction = defineAction(
     );
     if (!r.ok) {
       if (r.needsConfirmation)
-        return { status: "CONFIRM" as const, warnings: r.conflicts.map((c: Conflict) => c.message) };
+        return {
+          status: "CONFIRM" as const,
+          warnings: r.conflicts.map((c: Conflict) => c.message),
+        };
       throw new AppError(r.error);
     }
-    await logEntry(w, r.created ? "staffing.shift.create" : "staffing.shift.update", "StaffShift", r.shiftId, {
-      assignmentId,
-      startsAt: parsed.interval.startsAt.toISOString(),
-      endsAt: parsed.interval.endsAt.toISOString(),
-      acknowledgedWarnings: r.warnings.map((c) => c.kind),
-    });
+    await logEntry(
+      w,
+      r.created ? "staffing.shift.create" : "staffing.shift.update",
+      "StaffShift",
+      r.shiftId,
+      {
+        assignmentId,
+        startsAt: parsed.interval.startsAt.toISOString(),
+        endsAt: parsed.interval.endsAt.toISOString(),
+        acknowledgedWarnings: r.warnings.map((c) => c.kind),
+      },
+    );
     // Quem já tinha confirmado recebe a alteração e precisa reconfirmar
     if (r.reconfirm)
       await notifyAssignment({
@@ -200,48 +236,84 @@ export const saveShiftAction = defineAction(
         kind: "CHANGED",
         occurrence: await scheduleVersion(assignmentId),
       });
-    return { status: "SAVED" as const, reconfirm: r.reconfirm, warnings: r.warnings.map((c) => c.message) };
+    return {
+      status: "SAVED" as const,
+      reconfirm: r.reconfirm,
+      warnings: r.warnings.map((c) => c.message),
+    };
   },
 );
 
-export const cancelShift = defineAction(z.object({ ...base, id: z.string() }), async ({ tenant, projectId, id }) => {
-  const w = await requireStaffingWriter(tenant, projectId);
-  const s = await w.db.staffShift.findFirst({
-    where: { id, projectId, canceledAt: null },
-    include: { assignment: { select: { id: true, status: true } } },
-  });
-  if (!s) throw notFound("Turno não encontrado.");
-  await w.db.staffShift.updateMany({ where: { id }, data: { canceledAt: new Date() } });
-  await logEntry(w, "staffing.shift.cancel", "StaffShift", id, { assignmentId: s.assignmentId });
-  if (s.assignment.status === "ACCEPTED" || s.assignment.status === "PENDING")
-    await notifyAssignment({
-      ...notifyTarget(w),
-      assignmentId: s.assignment.id,
-      kind: "CHANGED",
-      occurrence: await scheduleVersion(s.assignment.id),
+export const cancelShift = defineAction(
+  z.object({ ...base, id: z.string() }),
+  async ({ tenant, projectId, id }) => {
+    const w = await requireStaffingWriter(tenant, projectId);
+    const s = await w.db.staffShift.findFirst({
+      where: { id, projectId, canceledAt: null },
+      include: { assignment: { select: { id: true, status: true } } },
     });
-  return null;
-});
+    if (!s) throw notFound("Turno não encontrado.");
+    await w.db.staffShift.updateMany({ where: { id }, data: { canceledAt: new Date() } });
+    await logEntry(w, "staffing.shift.cancel", "StaffShift", id, { assignmentId: s.assignmentId });
+    if (s.assignment.status === "ACCEPTED" || s.assignment.status === "PENDING")
+      await notifyAssignment({
+        ...notifyTarget(w),
+        assignmentId: s.assignment.id,
+        kind: "CHANGED",
+        occurrence: await scheduleVersion(s.assignment.id),
+      });
+    return null;
+  },
+);
 
 // ---------------------------------------------------------------------------
 // Check-in da equipe
 // ---------------------------------------------------------------------------
 
-export const registerCheck = defineAction(z.object({ ...base, shiftId: z.string() }), async ({ tenant, projectId, shiftId }) => {
-  const w = await requireStaffingWriter(tenant, projectId);
-  const r = await registerShiftCheck(prisma, { tenantId: w.tenantId, projectId, timeZone: w.tz }, shiftId, w.viewer.user.name, new Date());
-  if (!r.ok) throw new AppError(r.error);
-  await logEntry(w, `staffing.${r.action === "CHECK_IN" ? "checkin" : "checkout"}`, "StaffShift", shiftId);
-  return r;
-});
+export const registerCheck = defineAction(
+  z.object({ ...base, shiftId: z.string() }),
+  async ({ tenant, projectId, shiftId }) => {
+    const w = await requireStaffingWriter(tenant, projectId);
+    const r = await registerShiftCheck(
+      prisma,
+      { tenantId: w.tenantId, projectId, timeZone: w.tz },
+      shiftId,
+      w.viewer.user.name,
+      new Date(),
+    );
+    if (!r.ok) throw new AppError(r.error);
+    await logEntry(
+      w,
+      `staffing.${r.action === "CHECK_IN" ? "checkin" : "checkout"}`,
+      "StaffShift",
+      shiftId,
+    );
+    return r;
+  },
+);
 
-export const scanCrewBadge = defineAction(z.object({ ...base, code: z.string().trim().min(1).max(500) }), async ({ tenant, projectId, code }) => {
-  const w = await requireStaffingWriter(tenant, projectId);
-  const r = await checkInCrew(prisma, { tenantId: w.tenantId, projectId, timeZone: w.tz }, code, w.viewer.user.name, new Date());
-  if (!r.ok) throw new AppError(r.error);
-  await logEntry(w, `staffing.${r.action === "CHECK_IN" ? "checkin" : "checkout"}`, "Project", projectId, { via: "qr", name: r.name });
-  return r;
-});
+export const scanCrewBadge = defineAction(
+  z.object({ ...base, code: z.string().trim().min(1).max(500) }),
+  async ({ tenant, projectId, code }) => {
+    const w = await requireStaffingWriter(tenant, projectId);
+    const r = await checkInCrew(
+      prisma,
+      { tenantId: w.tenantId, projectId, timeZone: w.tz },
+      code,
+      w.viewer.user.name,
+      new Date(),
+    );
+    if (!r.ok) throw new AppError(r.error);
+    await logEntry(
+      w,
+      `staffing.${r.action === "CHECK_IN" ? "checkin" : "checkout"}`,
+      "Project",
+      projectId,
+      { via: "qr", name: r.name },
+    );
+    return r;
+  },
+);
 
 // ---------------------------------------------------------------------------
 // Avisos
@@ -256,7 +328,10 @@ export const postStaffNotice = defineAction(
   }),
   async ({ tenant, projectId, assignmentId, title, body }) => {
     const w = await requireStaffingWriter(tenant, projectId);
-    if (assignmentId && !(await w.db.staffAssignment.findFirst({ where: { id: assignmentId, projectId } })))
+    if (
+      assignmentId &&
+      !(await w.db.staffAssignment.findFirst({ where: { id: assignmentId, projectId } }))
+    )
       throw notFound("Pessoa não encontrada na escala.");
     const n = await w.db.staffNotice.create({
       data: {
@@ -276,13 +351,16 @@ export const postStaffNotice = defineAction(
   },
 );
 
-export const deleteStaffNotice = defineAction(z.object({ ...base, id: z.string() }), async ({ tenant, projectId, id }) => {
-  const w = await requireStaffingWriter(tenant, projectId);
-  const r = await w.db.staffNotice.deleteMany({ where: { id, projectId } });
-  if (!r.count) throw notFound("Aviso não encontrado.");
-  await logEntry(w, "staffing.notice.delete", "StaffNotice", id);
-  return null;
-});
+export const deleteStaffNotice = defineAction(
+  z.object({ ...base, id: z.string() }),
+  async ({ tenant, projectId, id }) => {
+    const w = await requireStaffingWriter(tenant, projectId);
+    const r = await w.db.staffNotice.deleteMany({ where: { id, projectId } });
+    if (!r.count) throw notFound("Aviso não encontrado.");
+    await logEntry(w, "staffing.notice.delete", "StaffNotice", id);
+    return null;
+  },
+);
 
 // ---------------------------------------------------------------------------
 // Recursos
@@ -305,7 +383,8 @@ export const bookResource = defineAction(
     const endsAt = parseLocalDateTime(`${endDate || date}T${end}`, w.tz);
     if (!startsAt) throw invalidFields({ date: "Informe a data e o horário de retirada." });
     if (!endsAt) throw invalidFields({ end: "Informe a data e o horário de devolução." });
-    if (endsAt <= startsAt) throw invalidFields({ end: "A devolução precisa ser depois da retirada." });
+    if (endsAt <= startsAt)
+      throw invalidFields({ end: "A devolução precisa ser depois da retirada." });
     if (endsAt.getTime() - startsAt.getTime() > 45 * 86_400_000)
       throw invalidFields({ endDate: "Uma reserva vale por no máximo 45 dias." });
     const r = await saveBooking(prisma, w.scope, { resourceId, startsAt, endsAt, notes }, w.actor);
@@ -319,23 +398,30 @@ export const bookResource = defineAction(
   },
 );
 
-export const cancelBooking = defineAction(z.object({ ...base, id: z.string() }), async ({ tenant, projectId, id }) => {
-  const w = await requireStaffingWriter(tenant, projectId);
-  const r = await w.db.resourceBooking.updateMany({
-    where: { id, projectId, canceledAt: null },
-    data: { canceledAt: new Date() },
-  });
-  if (!r.count) throw notFound("Reserva não encontrada.");
-  await logEntry(w, "staffing.resource.cancel", "ResourceBooking", id);
-  return null;
-});
+export const cancelBooking = defineAction(
+  z.object({ ...base, id: z.string() }),
+  async ({ tenant, projectId, id }) => {
+    const w = await requireStaffingWriter(tenant, projectId);
+    const r = await w.db.resourceBooking.updateMany({
+      where: { id, projectId, canceledAt: null },
+      data: { canceledAt: new Date() },
+    });
+    if (!r.count) throw notFound("Reserva não encontrada.");
+    await logEntry(w, "staffing.resource.cancel", "ResourceBooking", id);
+    return null;
+  },
+);
 
 // ---------------------------------------------------------------------------
 // Configuração (lembretes)
 // ---------------------------------------------------------------------------
 
 export const saveStaffingSettings = defineAction(
-  z.object({ ...base, reminderDayBefore: z.boolean(), reminderHoursBefore: z.number().int().min(0).max(12) }),
+  z.object({
+    ...base,
+    reminderDayBefore: z.boolean(),
+    reminderHoursBefore: z.number().int().min(0).max(12),
+  }),
   async ({ tenant, projectId, ...settings }) => {
     const w = await requireStaffingWriter(tenant, projectId);
     const staffing = staffingSettingsSchema.parse(settings);

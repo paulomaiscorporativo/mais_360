@@ -92,7 +92,9 @@ export default async function CrewAreaPage({ params }: { params: Promise<{ ws: s
         shifts: a.shifts.map((s) => ({
           id: s.id,
           label: describeShift(s, tz),
-          where: [s.location, s.meetingPoint && `Encontro: ${s.meetingPoint}`].filter(Boolean).join(" · "),
+          where: [s.location, s.meetingPoint && `Encontro: ${s.meetingPoint}`]
+            .filter(Boolean)
+            .join(" · "),
           notes: s.notes,
           checked: s.checkOutAt ? "Turno concluído" : s.checkInAt ? "Chegada registrada" : "",
           past: s.endsAt < now,
@@ -100,7 +102,11 @@ export default async function CrewAreaPage({ params }: { params: Promise<{ ws: s
         code: a.checkinCode,
         qr:
           a.status === "ACCEPTED" && !finished
-            ? await QRCode.toString(a.checkinCode, { type: "svg", margin: 0, errorCorrectionLevel: "M" })
+            ? await QRCode.toString(a.checkinCode, {
+                type: "svg",
+                margin: 0,
+                errorCorrectionLevel: "M",
+              })
             : "",
         notices: notices
           .filter((n) => n.projectId === a.projectId)
@@ -116,7 +122,10 @@ export default async function CrewAreaPage({ params }: { params: Promise<{ ws: s
   );
   const open = cards
     .filter((c) => !c.finished && c.status !== "CANCELED" && c.status !== "DECLINED")
-    .sort((a, b) => Number(b.status === "PENDING") - Number(a.status === "PENDING") || a.first - b.first);
+    .sort(
+      (a, b) =>
+        Number(b.status === "PENDING") - Number(a.status === "PENDING") || a.first - b.first,
+    );
   const pendingCount = open.filter((c) => c.status === "PENDING").length;
   const closed = cards.filter((c) => !open.includes(c));
 
@@ -185,7 +194,10 @@ export default async function CrewAreaPage({ params }: { params: Promise<{ ws: s
             {c.notices.length > 0 && (
               <div className="mt-3 flex flex-col gap-2 px-4">
                 {c.notices.map((n) => (
-                  <div key={n.id} className="border-info-border bg-info-bg rounded-md border px-3 py-2.5">
+                  <div
+                    key={n.id}
+                    className="border-info-border bg-info-bg rounded-md border px-3 py-2.5"
+                  >
                     <p className="text-info flex items-center gap-1.5 text-sm font-semibold">
                       <Megaphone className="size-4" /> {n.title}
                       {n.personal && <span className="font-normal">· para você</span>}
@@ -259,7 +271,9 @@ export default async function CrewAreaPage({ params }: { params: Promise<{ ws: s
                 <p className="font-medium">{c.project}</p>
                 <p className="text-fg-subtle text-sm">
                   {c.role} ·{" "}
-                  {c.finished && c.status === "ACCEPTED" ? "Concluída" : ASSIGNMENT_STATUS_LABEL[c.status]}
+                  {c.finished && c.status === "ACCEPTED"
+                    ? "Concluída"
+                    : ASSIGNMENT_STATUS_LABEL[c.status]}
                 </p>
               </li>
             ))}

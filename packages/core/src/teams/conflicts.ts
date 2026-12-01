@@ -93,13 +93,13 @@ export function shiftConflicts(input: {
     out.push({
       kind: "ARCHIVED",
       severity: "block",
-      message: `${member.name} foi removido do banco de equipe.`,
+      message: `${member.name} saiu do banco de equipe.`,
     });
   else if (!member.active)
     out.push({
       kind: "INACTIVE",
       severity: "block",
-      message: `${member.name} está inativo. Reative o cadastro para escalar.`,
+      message: `O cadastro de ${member.name} está inativo. Reative para escalar.`,
     });
 
   const others = input.otherShifts.filter((s) => s.id !== shift.id);
@@ -112,7 +112,7 @@ export function shiftConflicts(input: {
         message:
           o.projectId === shift.projectId
             ? `${first} já tem um turno neste projeto que se sobrepõe (${describeShift(o, timeZone)}).`
-            : `${first} já está escalado em ${o.projectName} no mesmo horário (${describeShift(o, timeZone)}).`,
+            : `${first} já tem turno em ${o.projectName} no mesmo horário (${describeShift(o, timeZone)}).`,
       });
     } else if (member.kind === "EMPLOYEE") {
       const gap =
@@ -137,7 +137,7 @@ export function shiftConflicts(input: {
       kind: "ABSENCE",
       severity: blocks ? "block" : "warn",
       ref: a.id,
-      message: `${first} está afastado (${ABSENCE_KIND_LABEL[a.kind].toLowerCase()}) ${rangeLabel(a)}.`,
+      message: `${first} tem afastamento (${ABSENCE_KIND_LABEL[a.kind].toLowerCase()}) ${rangeLabel(a)}.`,
     });
   }
 
@@ -207,7 +207,7 @@ export function availabilityFor(input: {
 
 export const AVAILABILITY_LABEL: Record<Availability, string> = {
   AVAILABLE: "Disponível",
-  BUSY: "Escalado em outro projeto",
-  ABSENT: "Afastado",
+  BUSY: "Em outro projeto",
+  ABSENT: "Em afastamento",
   INACTIVE: "Inativo",
 };

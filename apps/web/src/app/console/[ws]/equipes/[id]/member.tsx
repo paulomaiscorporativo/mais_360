@@ -193,7 +193,8 @@ export function MemberDetail({
                   <CalendarOff className="text-fg-subtle size-4 shrink-0" />
                   <div className="min-w-0 flex-1">
                     <p className="text-sm font-medium">
-                      {a.label} <span className="tabular text-fg-muted font-normal">· {range(a)}</span>
+                      {a.label}{" "}
+                      <span className="tabular text-fg-muted font-normal">· {range(a)}</span>
                     </p>
                     {a.notes && <p className="text-fg-subtle truncate text-xs">{a.notes}</p>}
                   </div>
@@ -203,7 +204,9 @@ export function MemberDetail({
                     aria-label={`Excluir ${a.label} de ${range(a)}`}
                     disabled={pending}
                     onClick={() =>
-                      run(() => deleteAbsence({ ws, id: a.id }), { success: "Afastamento excluído." })
+                      run(() => deleteAbsence({ ws, id: a.id }), {
+                        success: "Afastamento excluído.",
+                      })
                     }
                   >
                     <Trash2 />
@@ -212,7 +215,9 @@ export function MemberDetail({
               ))}
             </ul>
           ) : (
-            <p className="text-fg-subtle px-5 py-6 text-sm">Nenhum afastamento nos últimos 90 dias ou à frente.</p>
+            <p className="text-fg-subtle px-5 py-6 text-sm">
+              Nenhum afastamento nos últimos 90 dias ou à frente.
+            </p>
           )}
         </Panel>
       </div>
@@ -245,7 +250,9 @@ export function MemberDetail({
                 navigator.clipboard
                   .writeText(areaUrl)
                   .then(() => toast.success("Link copiado. Envie para a pessoa."))
-                  .catch(() => toast.error("Não foi possível copiar. Copie manualmente: " + areaUrl))
+                  .catch(() =>
+                    toast.error("Não foi possível copiar. Copie manualmente: " + areaUrl),
+                  )
               }
             >
               <Copy /> Copiar link da área
@@ -274,7 +281,16 @@ export function MemberDetail({
                 <li key={l.id} className="px-5 py-3 text-sm">
                   <div className="flex items-center justify-between gap-2">
                     <span className="font-medium">{l.requester}</span>
-                    <Badge size="sm" tone={l.status === "APPROVED" ? "success" : l.status === "PENDING" ? "warning" : "neutral"}>
+                    <Badge
+                      size="sm"
+                      tone={
+                        l.status === "APPROVED"
+                          ? "success"
+                          : l.status === "PENDING"
+                            ? "warning"
+                            : "neutral"
+                      }
+                    >
                       {l.statusLabel}
                     </Badge>
                   </div>
@@ -305,7 +321,9 @@ export function MemberDetail({
         />
       )}
       {absence && <AbsenceSheet ws={ws} crewMemberId={f.id!} onClose={() => setAbsence(false)} />}
-      {loan && <LoanSheet ws={ws} crewMemberId={f.id!} name={f.name} onClose={() => setLoan(false)} />}
+      {loan && (
+        <LoanSheet ws={ws} crewMemberId={f.id!} name={f.name} onClose={() => setLoan(false)} />
+      )}
       <ConfirmDialog
         open={archive}
         onOpenChange={setArchive}
@@ -365,16 +383,27 @@ function AbsenceSheet({
           <Button
             loading={pending}
             onClick={() =>
-              run(() => saveAbsence({ ws, crewMemberId, kind, startDate, endDate: endDate || startDate, notes }), {
-                onSuccess: (d) => {
-                  if (d.clashes)
-                    toast.warning(
-                      `Registrado. Atenção: há ${d.clashes} turno(s) marcado(s) nesses dias — revise as escalas.`,
-                    );
-                  else toast.success("Afastamento registrado.");
-                  onClose();
+              run(
+                () =>
+                  saveAbsence({
+                    ws,
+                    crewMemberId,
+                    kind,
+                    startDate,
+                    endDate: endDate || startDate,
+                    notes,
+                  }),
+                {
+                  onSuccess: (d) => {
+                    if (d.clashes)
+                      toast.warning(
+                        `Registrado. Atenção: há ${d.clashes} turno(s) marcado(s) nesses dias — revise as escalas.`,
+                      );
+                    else toast.success("Afastamento registrado.");
+                    onClose();
+                  },
                 },
-              })
+              )
             }
           >
             <Plus /> Registrar
@@ -394,8 +423,21 @@ function AbsenceSheet({
           )}
         </Field>
         <div className="grid grid-cols-2 gap-4">
-          <TextField label="Primeiro dia" type="date" value={startDate} onChange={setStart} error={errors.startDate} />
-          <TextField label="Último dia" type="date" value={endDate} onChange={setEnd} error={errors.endDate} optional />
+          <TextField
+            label="Primeiro dia"
+            type="date"
+            value={startDate}
+            onChange={setStart}
+            error={errors.startDate}
+          />
+          <TextField
+            label="Último dia"
+            type="date"
+            value={endDate}
+            onChange={setEnd}
+            error={errors.endDate}
+            optional
+          />
         </div>
         <TextField label="Observação" value={notes} onChange={setNotes} multiline optional />
       </div>
@@ -435,7 +477,14 @@ export function LoanSheet({
             onClick={() =>
               run(
                 () =>
-                  requestLoan({ ws, crewMemberId, startDate, endDate: endDate || startDate, projectLabel, message }),
+                  requestLoan({
+                    ws,
+                    crewMemberId,
+                    startDate,
+                    endDate: endDate || startDate,
+                    projectLabel,
+                    message,
+                  }),
                 { success: "Pedido enviado ao gestor responsável.", onSuccess: onClose },
               )
             }
@@ -447,13 +496,31 @@ export function LoanSheet({
     >
       <div className="flex flex-col gap-4">
         <div className="grid grid-cols-2 gap-4">
-          <TextField label="De" type="date" value={startDate} onChange={setStart} error={errors.startDate} />
-          <TextField label="Até" type="date" value={endDate} onChange={setEnd} error={errors.endDate} optional />
+          <TextField
+            label="De"
+            type="date"
+            value={startDate}
+            onChange={setStart}
+            error={errors.startDate}
+          />
+          <TextField
+            label="Até"
+            type="date"
+            value={endDate}
+            onChange={setEnd}
+            error={errors.endDate}
+            optional
+          />
         </div>
-        <TextField label="Projeto" value={projectLabel} onChange={setProject} placeholder="Ex.: Jantar ABIEC" optional />
+        <TextField
+          label="Projeto"
+          value={projectLabel}
+          onChange={setProject}
+          placeholder="Ex.: Jantar ABIEC"
+          optional
+        />
         <TextField label="Mensagem" value={message} onChange={setMessage} multiline optional />
       </div>
     </Sheet>
   );
 }
-

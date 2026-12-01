@@ -73,7 +73,10 @@ export function LoanBoard({
         <li key={r.id} className="flex flex-col gap-3 px-5 py-4 sm:flex-row sm:items-center">
           <div className="min-w-0 flex-1">
             <div className="flex flex-wrap items-center gap-2">
-              <Link href={`/console/${ws}/equipes/${r.memberId}`} className="font-medium hover:underline">
+              <Link
+                href={`/console/${ws}/equipes/${r.memberId}`}
+                className="font-medium hover:underline"
+              >
                 {r.member}
               </Link>
               <Badge size="sm" tone={TONE[r.status]}>
@@ -158,7 +161,9 @@ export function LoanBoard({
             <Panel>
               <PanelHeader
                 title="Aguardando a sua resposta"
-                description={isAdmin ? "Como administrador, você pode responder a qualquer pedido." : undefined}
+                description={
+                  isAdmin ? "Como administrador, você pode responder a qualquer pedido." : undefined
+                }
               />
               {list(toAnswer, true)}
             </Panel>

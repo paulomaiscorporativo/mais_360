@@ -49,7 +49,7 @@ export default async function CrewLinkPage({
         <h1 className="font-display text-[34px] leading-tight tracking-tight">
           Olá, {link.name.split(" ")[0]}
         </h1>
-        <p className="text-fg-muted mt-2 text-md">
+        <p className="text-fg-muted text-md mt-2">
           Toque para abrir a sua escala na equipe {link.workspace.name}.
         </p>
         <form action={enterWithLink.bind(null, token)} className="mt-8">
