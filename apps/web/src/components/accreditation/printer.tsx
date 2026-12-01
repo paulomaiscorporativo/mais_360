@@ -38,7 +38,11 @@ import {
  * Estado da impressora DESTE aparelho (cada balcão/totem escolhe o seu):
  * caminho automático ou manual, e a Zebra conectada pela USB.
  */
-export function usePrinter(mode: "LABEL" | "BADGE" = "LABEL") {
+export function usePrinter(
+  mode: "LABEL" | "BADGE" = "LABEL",
+  /** Caminho fixado pela organização (totem); sem ele, vale a escolha do aparelho. */
+  fixed?: PrintDriverChoice,
+) {
   const [choice, setChoiceState] = useState<PrintDriverChoice>("AUTO");
   const [plan, setPlan] = useState<PrintPlan | null>(null);
   const [usb, setUsb] = useState({ connected: false, name: "", available: false });
@@ -49,10 +53,10 @@ export function usePrinter(mode: "LABEL" | "BADGE" = "LABEL") {
 
   useEffect(() => {
     // Preferência guardada neste aparelho (lida só no navegador)
-    void Promise.resolve().then(() => setChoiceState(storedDriver()));
+    void Promise.resolve().then(() => setChoiceState(fixed ?? storedDriver()));
     void reconnectUsbPrinter().then(refreshUsb);
     return onUsbChange(refreshUsb);
-  }, [refreshUsb]);
+  }, [refreshUsb, fixed]);
 
   useEffect(() => {
     let alive = true;

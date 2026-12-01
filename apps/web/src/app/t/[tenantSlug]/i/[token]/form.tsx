@@ -1,6 +1,6 @@
 "use client";
 
-import { CheckCircle2, Download, Info } from "lucide-react";
+import { CheckCircle2, Download, Info, ScanFace } from "lucide-react";
 import QRCode from "qrcode";
 import { useEffect, useState, useTransition } from "react";
 import { Button, Field, Input, Notice } from "@/components/ui";
@@ -57,6 +57,8 @@ export function PublicRegistrationForm(props: {
   };
   credentialBase: string;
   tenantName: string;
+  /** Oferece a selfie para o check-in pelo rosto (só com o recurso ligado). */
+  faceEnroll?: boolean;
 }) {
   const [f, setF] = useState(EMPTY);
   const [accept, setAccept] = useState(false);
@@ -155,6 +157,19 @@ export function PublicRegistrationForm(props: {
               <Download /> Salvar imagem
             </a>
           </Button>
+        )}
+        {props.faceEnroll && (
+          <div className="border-border flex w-full max-w-sm flex-col items-center gap-2 rounded-lg border p-4">
+            <p className="text-base font-medium">Quer fazer o check-in pelo rosto?</p>
+            <p className="text-fg-muted text-sm">
+              Opcional: cadastre uma selfie e, no evento, é só olhar para a câmera do totem.
+            </p>
+            <Button asChild>
+              <a href={`${props.credentialBase}${done.token}#rosto`}>
+                <ScanFace /> Cadastrar meu rosto
+              </a>
+            </Button>
+          </div>
         )}
       </div>
     );

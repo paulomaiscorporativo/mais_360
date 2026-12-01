@@ -24,11 +24,14 @@ export function QrScanner({
   paused = false,
   cooldownMs = 2500,
   className,
+  facingMode = "environment",
 }: {
   onScan: (value: string) => void;
   paused?: boolean;
   cooldownMs?: number;
   className?: string;
+  /** "user" no totem: a pessoa mostra o celular para a câmera frontal. */
+  facingMode?: "environment" | "user";
 }) {
   const video = useRef<HTMLVideoElement>(null);
   const canvas = useRef<HTMLCanvasElement | null>(null);
@@ -57,7 +60,7 @@ export function QrScanner({
       }
       try {
         stream = await navigator.mediaDevices.getUserMedia({
-          video: { facingMode: "environment", width: { ideal: 1280 } },
+          video: { facingMode, width: { ideal: 1280 } },
           audio: false,
         });
       } catch {
@@ -108,7 +111,7 @@ export function QrScanner({
       clearTimeout(raf);
       stream?.getTracks().forEach((t) => t.stop());
     };
-  }, [cooldownMs]);
+  }, [cooldownMs, facingMode]);
 
   if (error)
     return (
