@@ -111,24 +111,87 @@ enum PrintMode {
   BADGE // crachá completo
 }
 
+enum BadgePrintChannel {
+  DESK // balcão (operador logado)
+  KIOSK // totem de autoatendimento
+  STAFF_LINK // equipe da recepção pelo link sem login
+  BATCH // lote pela tela de documentos
+}
+
 model BadgePrint {
-  id             String    @id @default(cuid())
+  id             String            @id @default(cuid())
   tenantId       String
   projectId      String
   registrationId String
   mode           PrintMode
+  channel        BadgePrintChannel @default(DESK)
+  // Caminho usado: WEBUSB_ZPL | BROWSER | PDF
+  driver         String            @default("")
   templateId     String? // DocumentTemplate usado
-  printedBy      String    @default("") // operador
+  printedBy      String            @default("") // operador
   kioskId        String?
-  reprint        Boolean   @default(false)
-  reason         String    @default("") // motivo da segunda via
-  printedAt      DateTime  @default(now())
+  reprint        Boolean           @default(false)
+  reason         String            @default("") // motivo da segunda via
+  // O aparelho avisou que a impressão falhou: a via não conta
+  failedAt       DateTime?
+  printedAt      DateTime          @default(now())
 
   registration Registration @relation(fields: [registrationId], references: [id], onDelete: Cascade)
   kiosk        KioskDevice? @relation(fields: [kioskId], references: [id], onDelete: SetNull)
 
   @@index([tenantId, projectId, printedAt])
   @@index([registrationId])
+}
+
+// ---------------------------------------------------------------------------
+// Configuração do credenciamento por projeto (etiqueta do balcão, biometria)
+// ---------------------------------------------------------------------------
+
+model AccreditationSettings {
+  projectId          String    @id
+  tenantId           String
+  // Modelo de etiqueta/crachá do balcão (vazio = padrão do projeto/cliente)
+  labelTemplateId    String?
+  badgeTemplateId    String?
+  deskPrintMode      PrintMode @default(LABEL)
+  // Escurecimento ZPL (^MD, -30 a 30) para a térmica pela USB
+  zplDarkness        Int       @default(0)
+  // Biometria: dias após o fim do projeto até a exclusão automática
+  faceRetentionDays  Int       @default(7)
+  // Selfie oferecida na credencial/inscrição pública (com FACE_RECOGNITION)
+  faceSelfEnrollment Boolean   @default(true)
+  updatedBy          String    @default("")
+  createdAt          DateTime  @default(now())
+  updatedAt          DateTime  @updatedAt
+
+  project Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId])
+}
+
+// ---------------------------------------------------------------------------
+// Lista da recepção por link (equipe terceirizada, sem login). Só o hash do
+// segredo é guardado; o link expira e pode ser revogado a qualquer momento.
+// ---------------------------------------------------------------------------
+
+model StaffAccessLink {
+  id           String    @id @default(cuid())
+  tenantId     String
+  projectId    String
+  label        String // "Recepção — entrada principal"
+  tokenHash    String    @unique
+  allowCheckIn Boolean   @default(true)
+  allowExport  Boolean   @default(true)
+  expiresAt    DateTime
+  revokedAt    DateTime?
+  createdBy    String    @default("")
+  lastUsedAt   DateTime?
+  useCount     Int       @default(0)
+  createdAt    DateTime  @default(now())
+
+  project Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId, projectId])
 }
 
 // ---------------------------------------------------------------------------
