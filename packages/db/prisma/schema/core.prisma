@@ -553,6 +553,9 @@ model Project {
   importBatches     ImportBatch[]
   formIntegrations  FormIntegration[]
   kioskDevices      KioskDevice[]
+  // â”€â”€ credenciamento (Frente 5) â”€â”€
+  accreditation     AccreditationSettings?
+  staffLinks        StaffAccessLink[]
   floorPlans        ExhibitionFloorPlan[]
   sponsorTiers      SponsorTier[]
   stands            Stand[]
@@ -737,11 +740,15 @@ model FaceEnrollment {
   model     String // nome/versão do modelo que gerou o vetor
   quality   Float    @default(0)
   consentId String
+  // Onde a selfie foi feita: inscricao | convite | balcao | totem
+  source    String   @default("")
   expiresAt DateTime
   createdAt DateTime @default(now())
 
   person Person @relation(fields: [personId], references: [id], onDelete: Cascade)
 
+  // Um cadastro por pessoa e projeto (refazer a selfie substitui o anterior)
+  @@unique([personId, projectId])
   @@index([tenantId, projectId])
   @@index([expiresAt])
 }

@@ -51,6 +51,17 @@ export default async function PublicRegistrationPage({
   const logo = tenant.branding?.logoFileId ? `/api/files/${tenant.branding.logoFileId}` : null;
   const banner = project.bannerFileId ? `/api/files/${project.bannerFileId}` : null;
   const base = await tenantPublicBase(tenant);
+  // Selfie para o totem: só com credenciamento + reconhecimento facial ligados
+  const faceEnroll =
+    features.has("ACCREDITATION") &&
+    features.has("FACE_RECOGNITION") &&
+    ((
+      await tenantDb({ tenantId: tenant.id }).accreditationSettings.findFirst({
+        where: { projectId: project.id },
+        select: { faceSelfEnrollment: true },
+      })
+    )?.faceSelfEnrollment ??
+      true);
 
   return (
     <div className="mx-auto flex min-h-dvh w-full max-w-xl flex-col">
@@ -124,6 +135,7 @@ export default async function PublicRegistrationPage({
               city: form.askCity,
               contactSharing: form.askContactSharing && features.has("NETWORKING"),
             }}
+            faceEnroll={faceEnroll}
             credentialBase={`${base}/c/`}
             tenantName={tenant.name}
           />

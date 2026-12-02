@@ -14,6 +14,7 @@ const { domainJobHandlers } = await import("./domains");
 const { authEmailJobHandlers } = await import("./auth-email");
 const { crewJobHandlers } = await import("./crew");
 const { startOperations } = await import("./operations");
+const { faceJobHandlers } = await import("./face-purge");
 
 // Status de voo ao vivo só funciona com o token da Apify
 const apifyToken = process.env.APIFY_TOKEN?.trim() ?? "";
@@ -33,6 +34,8 @@ const runner = new JobRunner({
     ...domainJobHandlers(prisma),
     // Equipes de eventos: código de acesso à área do colaborador
     ...crewJobHandlers(prisma),
+    // Biometria facial: exclusão automática após o prazo do projeto (LGPD)
+    ...faceJobHandlers(prisma),
   },
 });
 

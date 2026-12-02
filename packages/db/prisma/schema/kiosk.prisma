@@ -12,8 +12,11 @@ enum KioskStatus {
 }
 
 enum KioskPrinterDriver {
-  BROWSER_KIOSK // Chrome com --kiosk-printing (impressora padrão do sistema)
-  LOCAL_AGENT // agente local de impressão (várias impressoras, ZPL direto)
+  AUTO // detecta: Android + WebUSB → ZPL direto; Windows → navegador; senão PDF
+  WEBUSB_ZPL // Chrome no Android com a Zebra no cabo OTG: ZPL direto pela USB
+  BROWSER_KIOSK // Chrome com --kiosk-printing (impressora padrão, driver da Zebra)
+  PDF // último recurso: abre o PDF para imprimir
+  LOCAL_AGENT // agente local de impressão (várias impressoras, ZPL direto) — futuro
 }
 
 enum IdentificationMethod {
@@ -36,16 +39,24 @@ model KioskDevice {
   deviceSecretHash   String?
   pairedAt           DateTime?
   // Impressão
+  printEnabled       Boolean                @default(true) // jantares costumam não imprimir
   printMode          PrintMode              @default(LABEL)
-  printerDriver      KioskPrinterDriver     @default(BROWSER_KIOSK)
+  printerDriver      KioskPrinterDriver     @default(AUTO)
   printerName        String                 @default("")
   labelTemplateId    String? // DocumentTemplate (etiqueta)
   badgeTemplateId    String? // DocumentTemplate (crachá)
   // Identificação
   methods            IdentificationMethod[]
-  // Similaridade mínima (0–1) para aceitar um rosto sem pedir outra forma
-  faceThreshold      Float                  @default(0.62)
-  livenessRequired   Boolean                @default(true)
+  // Distância máxima entre assinaturas para aceitar o rosto (0,5 normal; 0,42 rigoroso)
+  faceThreshold      Float                  @default(0.5)
+  // Folga mínima até o segundo mais parecido (senão pede QR/código)
+  faceMargin         Float                  @default(0.06)
+  // Prova de vida: pede uma piscada antes de ler o rosto
+  livenessRequired   Boolean                @default(false)
+  // Falhas de código/QR toleradas em 10 min antes de bloquear o aparelho
+  maxCodeFailures    Int                    @default(12)
+  // Título da tela de boas-vindas (vazio = nome do projeto)
+  welcomeTitle       String                 @default("")
   // Mostra só o nome e a empresa para confirmação (LGPD: mínimo necessário)
   confirmBeforePrint Boolean                @default(true)
   allowReprint       Boolean                @default(false) // segunda via só no balcão, por padrão

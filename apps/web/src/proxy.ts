@@ -110,8 +110,9 @@ export function proxy(req: NextRequest) {
   return NextResponse.next();
 }
 
+// /vendor/… (face-api e modelos) é estático e servido igual em qualquer domínio.
 export const config = {
   matcher: [
-    "/((?!_next/static|_next/image|favicon.ico|.*\\.(?:png|jpg|jpeg|svg|webp|ico|woff2?)$).*)",
+    "/((?!_next/static|_next/image|vendor/|favicon.ico|.*\\.(?:png|jpg|jpeg|svg|webp|ico|woff2?)$).*)",
   ],
 };

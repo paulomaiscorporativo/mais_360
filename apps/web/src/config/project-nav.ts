@@ -136,7 +136,7 @@ export const PROJECT_NAV: ProjectNavEntry[] = [
     href: "/credenciamento",
     icon: BadgeCheck,
     feature: "ACCREDITATION",
-    ready: false,
+    ready: true,
   },
   {
     key: "kiosk",
@@ -144,7 +144,7 @@ export const PROJECT_NAV: ProjectNavEntry[] = [
     href: "/totens",
     icon: ScanFace,
     feature: "SELF_SERVICE",
-    ready: false,
+    ready: true,
   },
   {
     key: "access",

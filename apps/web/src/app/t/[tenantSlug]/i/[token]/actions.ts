@@ -61,7 +61,8 @@ export const submitPublicRegistration = defineAction(schema, async (input) => {
     include: { features: true },
   });
   if (!project) throw new AppError("Inscrição indisponível.");
-  const features = enabledProjectFeatures(project.features, await modulesForTenant(tenant));
+  const modules = await modulesForTenant(tenant);
+  const features = enabledProjectFeatures(project.features, modules);
   const form = readProjectSettings(project.settings).form;
   if (!features.has("REGISTRATION_FORM") || !form.open)
     throw new AppError("As inscrições estão encerradas.");
@@ -93,7 +94,7 @@ export const submitPublicRegistration = defineAction(schema, async (input) => {
   const existing = await db.registration.findFirst({
     where: { projectId: project.id, personId: person.id, status: { not: "CANCELED" } },
   });
-  if (existing) return { already: true as const, firstName };
+  if (existing) return { already: true as const, firstName, atDesk: !modules.has("COMMUNICATION") };
 
   const nextCode = await shortCodeAllocator(db, project.id);
   const reg = await db.registration.create({
@@ -127,14 +128,23 @@ export const submitPublicRegistration = defineAction(schema, async (input) => {
       },
     });
   }
-  await sendCredential(tenant.id, project.id, reg.id);
+  // Envio por e-mail/WhatsApp só com o módulo de Comunicação; sem ele, a
+  // credencial aparece na tela e o código fica com a equipe do balcão.
+  if (modules.has("COMMUNICATION")) await sendCredential(tenant.id, project.id, reg.id);
   const scope = { tenantId: tenant.id, projectId: project.id, registrationIds: [reg.id] };
   await fireAutomationEvent(prisma, { ...scope, trigger: "REGISTRATION_CREATED" });
   await fireAutomationEvent(prisma, { ...scope, trigger: "REGISTRATION_CONFIRMED" });
 
   // Cadastro reaproveitado (mesmo e-mail/CPF/telefone de alguém que já existia):
   // não exibimos a credencial na tela — ela segue pelos canais do cadastro.
-  if (!created) return { already: false as const, firstName, delivered: true as const };
+  if (!created)
+    return {
+      already: false as const,
+      firstName,
+      delivered: true as const,
+      // Sem Comunicação, não há envio: a credencial sai na recepção
+      atDesk: !modules.has("COMMUNICATION"),
+    };
   return {
     already: false as const,
     firstName,

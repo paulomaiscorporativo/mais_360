@@ -104,7 +104,10 @@ export const MODULES: Readonly<Record<ModuleKey, ModuleDefinition>> = {
     key: "ACCREDITATION",
     name: "Credenciamento e acesso",
     summary: "Inscrições, balcão, etiquetas e crachás, controle de acesso por área e networking.",
-    requires: ["COMMUNICATION", "DOCUMENTS"],
+    // Sem dependência obrigatória: com Comunicação, envia o crachá digital; com
+    // Documentos, usa modelos próprios de etiqueta. Sem eles, o balcão mostra o
+    // código à equipe e imprime a etiqueta padrão da plataforma.
+    requires: [],
     features: ["REGISTRATION_FORM", "ACCREDITATION", "ACCESS_CONTROL", "NETWORKING"],
   },
   SELF_SERVICE_KIOSK: {

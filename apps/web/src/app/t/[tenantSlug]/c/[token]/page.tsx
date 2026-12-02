@@ -13,8 +13,10 @@ import {
 } from "lucide-react";
 import { Avatar, Badge, Notice } from "@/components/ui";
 import { formatPeriod } from "@/app/console/[ws]/clientes/[tenant]/(gestao)/projetos/format";
+import { selfEnrollment } from "@/server/face-public";
 import { loadCredential, type Credential } from "@/server/invite-public";
 import { tenantPublicBase } from "@/server/public-links";
+import { FaceEnroll } from "./face-enroll";
 import { Rsvp } from "./rsvp";
 
 type Params = { params: Promise<{ tenantSlug: string; token: string }> };
@@ -64,6 +66,7 @@ export default async function CredentialPage({
   const banner = project.bannerFileId ? `/api/files/${project.bannerFileId}` : null;
   const url = `${await tenantPublicBase(tenant)}/c/${reg.token}`;
   const canceled = reg.status === "CANCELED";
+  const face = await selfEnrollment(c);
   const qr = canceled
     ? null
     : await QRCode.toString(url, { type: "svg", margin: 0, errorCorrectionLevel: "M" });
@@ -175,6 +178,15 @@ export default async function CredentialPage({
               </Notice>
             )}
             <CredentialCard c={c} name={name} company={company} qr={qr} />
+            {face && !reg.checkedInAt && (
+              <FaceEnroll
+                tenantSlug={tenantSlug}
+                token={token}
+                enrolledUntil={face.enrolledUntil?.toISOString() ?? null}
+                deleteAt={face.deleteAt.toISOString()}
+                timeZone={tz}
+              />
+            )}
           </>
         )}
 

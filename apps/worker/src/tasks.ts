@@ -4,6 +4,7 @@ import type { CleanupConfig } from "@mais/core/ops";
 import { runCleanup } from "./cleanup";
 import { sweepCrewReminders } from "./crew";
 import { sweepDomains } from "./domains";
+import { sweepFaceEnrollments } from "./face-purge";
 import { sweepLiveFlights } from "./flights";
 import type { JobRunner, Logger } from "./runner";
 import type { ScheduledTaskDef } from "./schedule";
@@ -68,6 +69,16 @@ export function defaultScheduledTasks(o: {
         const queued = await sweepCrewReminders(db);
         if (queued) log.info(`[worker] ${queued} lembrete(s) de turno enfileirado(s)`);
         return { queued };
+      },
+    },
+    {
+      // Biometria vencida (N dias após o fim do projeto): um job por projeto
+      name: "face.sweep",
+      everyMs: 60 * MIN,
+      run: async () => {
+        const enqueued = await sweepFaceEnrollments(db);
+        if (enqueued) log.info(`[worker] biometria: ${enqueued} projeto(s) para exclusão`);
+        return { enqueued };
       },
     },
     {
