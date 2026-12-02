@@ -50,7 +50,7 @@ type Escala = {
   id: string;
   project: string;
   client: string;
-  href: string;
+  href: string | null;
   role: string;
   status: AssignmentStatus;
   statusLabel: string;
@@ -148,9 +148,15 @@ export function MemberDetail({
               {[...upcoming, ...past].map((e) => (
                 <li key={e.id} className={cn("px-5 py-4", e.past && "bg-surface-muted/40")}>
                   <div className="flex flex-wrap items-center gap-2">
-                    <Link href={e.href} className="font-medium hover:underline">
-                      {e.project}
-                    </Link>
+                    {e.href ? (
+                      <Link href={e.href} className="font-medium hover:underline">
+                        {e.project}
+                      </Link>
+                    ) : (
+                      <span className="font-medium" title="Você não tem acesso a este projeto">
+                        {e.project}
+                      </span>
+                    )}
                     <span className="text-fg-subtle text-sm">{e.client}</span>
                     <Badge size="sm" tone={STATUS_TONE[e.status]} className="ml-auto">
                       {e.past ? "Encerrada" : e.statusLabel}

@@ -124,7 +124,17 @@ export function Desk({
           toast.error(r.error);
           return;
         }
-        const { result, row } = r.data;
+        const { result, row, crew } = r.data;
+        if (crew) {
+          navigator.vibrate?.(60);
+          toast.success(
+            `Equipe: ${crew.name} — ${crew.action === "CHECK_IN" ? "chegada" : "saída"} registrada (${crew.shift}).`,
+          );
+          setQ("");
+          input.current?.focus();
+          return;
+        }
+        if (!result) return;
         navigator.vibrate?.(result.ok && !result.already ? 60 : [120, 60, 120]);
         if (!result.ok) {
           toast.error(result.error);

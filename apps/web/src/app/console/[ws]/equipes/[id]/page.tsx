@@ -10,6 +10,7 @@ import {
   LOAN_STATUS_LABEL,
 } from "@mais/core/teams";
 import { guard } from "@/server/auth";
+import { prisma } from "@/server/db";
 import { crewAreaUrl } from "@/server/teams-notify";
 import { crewManagers, requireCrew, userNames } from "@/server/teams";
 import { MemberDetail } from "./member";
@@ -37,6 +38,8 @@ export default async function CrewMemberPage({
       include: {
         project: {
           select: {
+            id: true,
+            tenantId: true,
             name: true,
             slug: true,
             timezone: true,
@@ -61,6 +64,27 @@ export default async function CrewMemberPage({
   ]);
   const canEdit = c.isAdmin || !m.ownerUserId || m.ownerUserId === c.userId;
 
+  // O gestor de equipe vê todas as escalas da pessoa, mas só ganha link para os
+  // projetos que pode abrir (cliente e projeto com acesso); os demais ficam só como texto.
+  const v = c.viewer;
+  const seesAll = v.isPlatformStaff || c.role === "OWNER" || c.role === "ADMIN";
+  const restricted = seesAll
+    ? []
+    : v.user.memberships.filter((ms) => !ms.allProjects && ms.role !== "ADMIN");
+  const grants = restricted.length
+    ? await prisma.projectAccess.findMany({
+        where: { membershipId: { in: restricted.map((ms) => ms.id) } },
+        select: { projectId: true },
+      })
+    : [];
+  const granted = new Set(grants.map((g) => g.projectId));
+  const canOpen = (project: { id: string; tenantId: string }) => {
+    if (seesAll) return true;
+    const ms = v.user.memberships.find((x) => x.tenantId === project.tenantId);
+    if (!ms) return false;
+    return ms.allProjects || ms.role === "ADMIN" || granted.has(project.id);
+  };
+
   const escalas = assignments
     .map((a) => {
       const tz = a.project.timezone || a.project.tenant.timezone;
@@ -69,7 +93,9 @@ export default async function CrewMemberPage({
         id: a.id,
         project: a.project.name,
         client: a.project.tenant.name,
-        href: `/console/${ws}/clientes/${a.project.tenant.slug}/projetos/${a.project.slug}/escala`,
+        href: canOpen(a.project)
+          ? `/console/${ws}/clientes/${a.project.tenant.slug}/projetos/${a.project.slug}/escala`
+          : null,
         role: a.role,
         status: a.status,
         statusLabel: ASSIGNMENT_STATUS_LABEL[a.status],

@@ -11,6 +11,7 @@ import {
   searchDesk,
   FACE_RETENTION_RANGE,
 } from "@mais/core/accreditation";
+import { parseCrewScan } from "@mais/core/teams";
 import { sendTransactional } from "@mais/messaging";
 import { renderSvgPages, renderThermalHtml } from "@mais/documents";
 import { defineAction } from "@/server/action";
@@ -30,6 +31,7 @@ import { checkInRegistrationById } from "@/server/checkin-core";
 import { prisma } from "@/server/db";
 import { AppError } from "@/server/errors";
 import { checkInByScan, undoCheckIn } from "@/server/events";
+import { checkInCrew } from "@/server/teams-core";
 import { enrollFace, faceKey, purgeProjectFaces, removeFace } from "@/server/face";
 import {
   hashStaffSecret,
@@ -95,6 +97,29 @@ export const deskCheckIn = defineAction(
     const p = await requireAccreditationWriter(i.tenant, i.projectId);
     const scope = { tenantId: p.tenantId, projectId: p.projectId };
     const operator = operatorName(p.viewer.user);
+    // Crachá da equipe ("EQ-…", módulo Equipes de eventos): registra chegada/saída
+    // do turno no mesmo leitor. Só quando a escala está ligada no projeto.
+    if (!i.registrationId && i.raw && parseCrewScan(i.raw)) {
+      if (!p.features.has("STAFFING"))
+        throw new AppError("Este é um crachá da equipe, e a escala não está ligada neste projeto.");
+      const crew = await checkInCrew(
+        prisma,
+        { ...scope, timeZone: p.project.timezone ?? p.tenant.timezone },
+        i.raw,
+        operator,
+      );
+      if (!crew.ok) throw new AppError(crew.error);
+      await audit({
+        action: `staffing.${crew.action === "CHECK_IN" ? "checkin" : "checkout"}`,
+        userId: p.viewer.user.id,
+        tenantId: p.tenantId,
+        projectId: p.projectId,
+        entityType: "Project",
+        entityId: p.projectId,
+        data: { via: "desk", name: crew.name },
+      });
+      return { result: null, row: null, crew };
+    }
     let result;
     if (i.registrationId)
       result = await checkInRegistrationById(prisma, scope, i.registrationId, operator);
@@ -111,7 +136,7 @@ export const deskCheckIn = defineAction(
         data: { channel: "desk" },
       });
     const row = result.guest ? await deskRow(p.db, p.projectId, result.guest.id) : null;
-    return { result, row };
+    return { result, row, crew: null };
   },
 );
 
