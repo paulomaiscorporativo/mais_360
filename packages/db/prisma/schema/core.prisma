@@ -59,6 +59,9 @@ model Workspace {
   // ── back-relations dos módulos de domínio (Frente 4) ──
   suppliers               Supplier[]
   bookingProviderAccounts BookingProviderAccount[]
+  // ── Equipes de eventos (teams.prisma) ──
+  crewMembers             CrewMember[]
+  crewResources           CrewResource[]
 }
 
 enum WorkspaceRole {
@@ -74,8 +77,10 @@ model WorkspaceMember {
   role        WorkspaceRole
   createdAt   DateTime      @default(now())
 
-  workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
-  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  workspace   Workspace    @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  user        User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  // Gestor de equipe designado (Equipes de eventos)
+  crewManager CrewManager?
 
   @@id([workspaceId, userId])
   @@index([userId])
@@ -186,6 +191,7 @@ enum ModuleKey {
   EXHIBITIONS
   INCENTIVE_GAMIFICATION
   FINANCE
+  EVENT_TEAMS // equipes de eventos: banco de equipe, escala, recursos
 }
 
 model TenantModule {
@@ -295,6 +301,7 @@ enum SessionKind {
   PERSON // membro, viajante, participante
   COMPANY // empresa com cota de convites
   KIOSK // totem de autoatendimento pareado
+  CREW // colaborador da equipe de eventos (área do colaborador; subjectId = CrewMember)
 }
 
 model Session {
@@ -493,6 +500,7 @@ enum ProjectFeature {
   DOCUMENTS
   VOUCHERS
   STANDS
+  STAFFING // escala da equipe de eventos
 }
 
 model Project {
@@ -549,6 +557,10 @@ model Project {
   sponsorTiers      SponsorTier[]
   stands            Stand[]
   standReservations StandReservation[]
+  // ── Equipes de eventos (teams.prisma) ──
+  staffAssignments  StaffAssignment[]
+  staffNotices      StaffNotice[]
+  resourceBookings  ResourceBooking[]
 
   @@unique([tenantId, slug])
   @@index([tenantId, status])

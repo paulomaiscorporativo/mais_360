@@ -5,6 +5,7 @@ import {
   Contact,
   FolderKanban,
   Building2,
+  CalendarClock,
   Check,
   ChevronsUpDown,
   CreditCard,
@@ -337,6 +338,16 @@ function SidebarBody({
         ...(workspace.role !== "MEMBER"
           ? [{ href: `/console/${workspace.slug}/equipe`, label: "Equipe", icon: <Users /> }]
           : []),
+        // Equipes de eventos (escala): banco de equipe do assinante, quando no plano
+        ...(workspace.teams
+          ? [
+              {
+                href: `/console/${workspace.slug}/equipes`,
+                label: "Equipes de eventos",
+                icon: <CalendarClock />,
+              },
+            ]
+          : []),
       ]
     : [];
   const tn = workspace && tenant ? tenantNav(workspace, tenant) : null;
@@ -496,6 +507,15 @@ function buildCommands(nav: NavData): CommandItem[] {
         href: `/console/${w.slug}/equipe`,
         icon: <Users />,
         keywords: ["usuários", "convidar", "acessos"],
+      });
+    if (w.teams)
+      items.push({
+        id: `w-crew-${w.id}`,
+        group: "Assinantes",
+        label: `Equipes de eventos — ${w.name}`,
+        href: `/console/${w.slug}/equipes`,
+        icon: <CalendarClock />,
+        keywords: ["escala", "colaboradores", "freelancer", "turnos", "recursos"],
       });
     items.push({
       id: `w-new-${w.id}`,

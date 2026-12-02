@@ -16,6 +16,8 @@ export type NavWorkspace = {
   slug: string;
   name: string;
   role: string;
+  /** Equipes de eventos no plano e o usuário gerencia a equipe (admin ou gestor designado). */
+  teams: boolean;
   tenants: NavTenant[];
 };
 
@@ -29,6 +31,15 @@ export async function loadNav(viewer: Viewer): Promise<NavData> {
   const staff = viewer.isPlatformStaff;
   const wsRoles = new Map(viewer.user.workspaces.map((w) => [w.workspaceId, w.role]));
   const tenantIdsByMembership = new Set(viewer.user.memberships.map((m) => m.tenantId));
+
+  const crewManagerOf = new Set(
+    (
+      await prisma.crewManager.findMany({
+        where: { userId: viewer.user.id },
+        select: { workspaceId: true },
+      })
+    ).map((c) => c.workspaceId),
+  );
 
   const workspaces = await prisma.workspace.findMany({
     where: staff
@@ -69,6 +80,9 @@ export async function loadNav(viewer: Viewer): Promise<NavData> {
         slug: ws.slug,
         name: ws.name,
         role,
+        teams:
+          allowed.has("EVENT_TEAMS") &&
+          (role === "OWNER" || role === "ADMIN" || (role !== "MEMBER" && crewManagerOf.has(ws.id))),
         tenants: ws.tenants
           .filter((t) => seesAll || tenantIdsByMembership.has(t.id))
           .map((t) => ({

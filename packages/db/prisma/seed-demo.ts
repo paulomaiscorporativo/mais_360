@@ -20,6 +20,7 @@ import {
 } from "@prisma/client";
 import { seedDemoCorporateTravel } from "./seed-demo-corporate-travel";
 import { seedDemoProjects } from "./seed-demo-projects";
+import { seedDemoTeams } from "./seed-demo-teams";
 
 loadEnv({ path: path.resolve(import.meta.dirname, "../../../.env") });
 
@@ -223,6 +224,15 @@ Projetos demo na ABIEC:`);
   console.log(`
 Viagens corporativas demo na ABIEC: ${travel.requests} solicitações`);
   console.log(`  área do associado: ${base}/t/abiec/viagens · logins: ${travel.logins.join(", ")}`);
+
+  // Equipes de eventos: banco de equipe, escala no Jantar da ABIEC e numa convenção da ABRADILAN
+  const teams = await seedDemoTeams(prisma);
+  console.log(`
+Equipes de eventos demo: ${teams.members} pessoas · gestor designado: operador.assinante@demo.test`);
+  console.log(`  console: ${base}/console/${teams.workspace}/equipes`);
+  console.log(
+    `  área do colaborador: ${base}/escala/${teams.workspace} (ex.: daniela@equipe.demo.test)`,
+  );
 }
 
 main()

@@ -1,6 +1,7 @@
 import {
   BadgeCheck,
   Briefcase,
+  CalendarClock,
   FileText,
   MailOpen,
   MessagesSquare,
@@ -45,6 +46,8 @@ export const MODULE_UI: Record<
   EXHIBITIONS: { slug: "feiras", icon: Store, line: "expo" },
   INCENTIVE_GAMIFICATION: { slug: "incentivo", icon: Trophy },
   FINANCE: { slug: "financeiro", icon: Wallet },
+  // Telas no nível do assinante (/console/<ws>/equipes) e a aba "Escala" em cada projeto
+  EVENT_TEAMS: { slug: "equipes-de-eventos", icon: CalendarClock },
 };
 
 export function moduleBySlug(slug: string): ModuleKey | null {

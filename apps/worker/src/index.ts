@@ -12,6 +12,7 @@ const { JobRunner, newWorkerId } = await import("./runner");
 const { apifyFlightSource, flightJobHandlers } = await import("./flights");
 const { domainJobHandlers } = await import("./domains");
 const { authEmailJobHandlers } = await import("./auth-email");
+const { crewJobHandlers } = await import("./crew");
 const { startOperations } = await import("./operations");
 
 // Status de voo ao vivo só funciona com o token da Apify
@@ -30,6 +31,8 @@ const runner = new JobRunner({
     ...authEmailJobHandlers(prisma),
     ...(apifyToken ? flightJobHandlers(prisma, apifyFlightSource(apifyToken)) : {}),
     ...domainJobHandlers(prisma),
+    // Equipes de eventos: código de acesso à área do colaborador
+    ...crewJobHandlers(prisma),
   },
 });
 

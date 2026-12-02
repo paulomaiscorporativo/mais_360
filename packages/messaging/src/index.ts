@@ -14,3 +14,4 @@ export * from "./handlers";
 export * from "./automations";
 export * from "./group-travel";
 export * from "./providers";
+export * from "./crew";

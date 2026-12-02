@@ -25,6 +25,7 @@ const ALL_MODULES: ModuleKey[] = [
   "EXHIBITIONS",
   "INCENTIVE_GAMIFICATION",
   "FINANCE",
+  "EVENT_TEAMS",
 ];
 
 const PLANS = [
@@ -57,6 +58,8 @@ const PLANS = [
       "SELF_SERVICE_KIOSK",
       "GROUP_TRAVEL",
       "CORPORATE_TRAVEL",
+      // Agências com operação de eventos: equipe própria escalada nos clientes
+      "EVENT_TEAMS",
     ] as ModuleKey[],
     limits: {
       tenants: 15,

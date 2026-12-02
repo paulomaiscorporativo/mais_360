@@ -264,3 +264,35 @@ export async function loadScopeBranding(
     project: project ? projectContext(project) : null,
   };
 }
+
+/**
+ * Destinatário sem cadastro de pessoa no cliente — a equipe de eventos, que
+ * pertence ao assinante (docs/EQUIPES.md). Marca e fuso vêm do cliente/projeto.
+ */
+export type StaticRecipient = {
+  firstName: string;
+  lastName?: string;
+  email?: string;
+  phone?: string;
+};
+
+export async function loadRecipientContext(
+  db: PrismaClient,
+  tenantId: string,
+  projectId: string | null,
+  recipient: StaticRecipient,
+): Promise<LoadedContext | null> {
+  const scope = await loadScopeBranding(db, tenantId, projectId);
+  if (!scope) return null;
+  return {
+    tenantId,
+    projectId: scope.project ? projectId : null,
+    branding: scope.branding,
+    ctx: {
+      timeZone: scope.timeZone,
+      tenant: { name: scope.tenantName },
+      person: { ...recipient },
+      ...(scope.project ? { project: scope.project } : {}),
+    },
+  };
+}

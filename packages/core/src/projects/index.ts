@@ -198,6 +198,10 @@ export const PROJECT_FEATURE_LABELS: Record<ProjectFeature, { label: string; sum
   DOCUMENTS: { label: "Documentos", summary: "Arquivos gerais e individuais." },
   VOUCHERS: { label: "Vouchers", summary: "Vouchers gerados pelo motor de documentos." },
   STANDS: { label: "Stands", summary: "Planta, cotas, reservas e contratos." },
+  STAFFING: {
+    label: "Escala da equipe",
+    summary: "Equipe de trabalho com turnos, confirmação e check-in.",
+  },
 };
 
 /**

@@ -14,7 +14,13 @@ import {
   type ResolvedEmailChannel,
   type ResolvedWhatsappChannel,
 } from "./channels";
-import { loadPersonContext, loadRegistrationContext, type LoadedContext } from "./context";
+import {
+  loadPersonContext,
+  loadRecipientContext,
+  loadRegistrationContext,
+  type LoadedContext,
+  type StaticRecipient,
+} from "./context";
 import { emailIntervalMs } from "./env";
 import {
   asProviderError,
@@ -127,7 +133,7 @@ async function contextFor(
   d: ClaimedDelivery,
   projectId: string | null,
   template?: TemplateContent,
-  extra: { flightId?: string; now?: Date } = {},
+  extra: { flightId?: string; now?: Date; recipient?: StaticRecipient; tenantId?: string } = {},
 ): Promise<LoadedContext | null> {
   if (d.registrationId)
     return loadRegistrationContext(db, d.registrationId, {
@@ -135,6 +141,8 @@ async function contextFor(
       now: extra.now,
     });
   if (d.personId) return loadPersonContext(db, d.personId, projectId);
+  if (extra.recipient && extra.tenantId)
+    return loadRecipientContext(db, extra.tenantId, projectId, extra.recipient);
   return null;
 }
 
@@ -486,6 +494,8 @@ export type DeliverySendPayload = {
   projectId: string | null;
   /** Lembrete de voo: o voo que originou a mensagem ({{voo_*}}) */
   flightId?: string;
+  /** Destinatário sem cadastro de pessoa (equipe de eventos; ver crew.ts) */
+  recipient?: StaticRecipient;
 };
 
 /**
@@ -541,6 +551,8 @@ export async function processDeliverySend(
   const loaded = await contextFor(db, d, payload.projectId, payload.template, {
     flightId: payload.flightId,
     now,
+    recipient: payload.recipient,
+    tenantId: existing.tenantId,
   });
   if (!loaded) {
     await markFailed(db, d.id, "Cadastro da pessoa não encontrado.");
